@@ -15,12 +15,12 @@ You read an article in Chrome and meet *ubiquitous*.
    then the **Clippers** tab. Press **Install app** on the Desktop Clipper's panel, or **Set up…**
    on the Web Clipper's, and follow the steps on screen. Under **(+) New notes with Smart Notes**,
    tick the box so Smart Notes fills the notes that clipper sends: it is off until you tick it.
-   ![The Clippers page: the connection service on top, then the Web and Desktop Clippers side by side, each with its four switches](images/01-page.png)
+   ![The Clippers page: the connection service on top, then the Web and Desktop Clippers side by side, each with its five switches](images/01-page.png)
 2. **Install AnkiConnect.** Tools → Add-ons → Get Add-ons…, code **2055492159**, then restart
    Anki. The **(+)** button adds notes through it. The Web Clipper also needs AnkiConnect to allow
    it: the [Web Clipper's page](https://github.com/osirisQdt2810/omnia-web-clipper#ankiconnect-setup-required)
    shows how.
-3. **Double-click the word.** A small pill appears with three buttons. Keep Anki open while you
+3. **Double-click the word.** A small pill appears with its buttons. Keep Anki open while you
    read.
    ![The Web Clipper's pill under a selected word: add, look up (with a 1 badge) and fix](images/pill.png)
 4. **Look at 🔍 first.** A number means you already have that many cards for the word; a faded
@@ -31,13 +31,16 @@ You read an article in Chrome and meet *ubiquitous*.
 6. **Select your own sentence and press 🪄.** Phrase Check fixes each mistake, with **Why?** for
    the reason. **Copy** the fix, or **Save to Anki** to practise it later.
    ![Phrase Check: "I am agree with you" becomes "I agree with you", with the reason](images/fix.png)
+7. **Select a sentence you do not understand and press the blue translate button.** The
+   **Translation** panel shows it in your language. Each clipper has its own **Translate into**
+   setting, Vietnamese to start with.
 
 In the Desktop Clipper you can also press:
 
 - `Ctrl+Shift+A` (`Cmd+Shift+A` on a Mac) to capture what you selected;
 - `Ctrl+Shift+O` (`Cmd+Shift+O` on a Mac) to draw a box around text on screen.
 
-Each clipper's panel has four switches. Each one shows or hides one of that clipper's buttons,
+Each clipper's panel has five switches. Each one shows or hides one of that clipper's buttons,
 so you can keep a clipper to what you use it for:
 
 - **🔍 Look words up:** the magnifier. While it is on, **Lookup settings…** sits under it: the
@@ -56,6 +59,8 @@ so you can keep a clipper to what you use it for:
   the first save. Both clippers start with what Phrase Check used before. If Phrase Check is off,
   the panel says so, with a link to open it.
   ![Fix a phrase switched on: the deck and note type a phrase saved from this clipper goes to](images/02-fix-phrase.png)
+- **🌐 Translate a selection:** the translate button. It shows only while Translate is on in Omnia
+  too; if it is off, the panel says so, with a link to open it.
 
 The page also holds:
 
@@ -74,6 +79,7 @@ button, as before.
 - **(+) needs AnkiConnect.** The Web Clipper also needs AnkiConnect to allow it.
 - **🪄 needs Phrase Check** switched on, with a text model in [AI settings](../ai-settings/README.md).
   See the [Phrase Check guide](../phrase-check/README.md).
+- **The translate button needs Translate** switched on. See the [Translate guide](../translate/README.md).
 - **Smart Notes fills only note types it is set up for.** See the
   [Smart Notes guide](../smart-notes/README.md).
 - **Regenerating from the lookup panel** needs **Regenerate from clippers** on, in Smart Notes'
@@ -89,6 +95,7 @@ button, as before.
 | **(+)** adds nothing | Check that Anki is open and AnkiConnect installed (code 2055492159); for the Web Clipper, that AnkiConnect allows it |
 | A button is missing beside the selection | Its switch is off in that clipper's panel on the **Clippers** page. If 🔍 and 🪄 are both missing, the clipper's own lookup option may be off, or the clipper is out of date: update it there |
 | *Phrase Check is switched off in Omnia* | Switch Phrase Check on: Tools → Omnia → **Phrase Check** |
+| No translate button | Switch Translate on: Tools → Omnia → **Translate**. If it is on, update the clipper |
 | A new note has only the word and its sentence | Tick the box under **(+) New notes with Smart Notes** in that clipper's panel; check that Smart Notes is on and set up for that [note type](../glossary/README.md#note-type) |
 | **↻ Regenerate** cannot be switched on | Switch **🔍 Look words up** and **(+) New notes with Smart Notes** on in the same panel first |
 | The lookup panel's regenerate buttons are dimmed | Switch **Regenerate from clippers** on in Smart Notes' options |

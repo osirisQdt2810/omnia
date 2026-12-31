@@ -50,7 +50,7 @@ user opens one of the card's model lists.
 | Field | Meaning |
 |---|---|
 | `id` | The name Omnia shows, and sends back as `model` |
-| `kind` | `"text"`, `"image"` or `"stt"` (speech recognition): the picker that offers it. When it is missing, as on stock servers, the model counts as text |
+| `kind` | `"text"`, `"image"`, `"stt"` (speech recognition) or `"translate"` (a model made only for translation): the picker that offers it. When it is missing, as on stock servers, the model counts as text |
 
 Answer from your configuration. This request must **not** start or load a model: the load when
 a card opens gives up after 8 seconds and the others after 30, so it has to be quick.

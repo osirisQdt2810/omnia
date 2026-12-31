@@ -2,7 +2,8 @@
   "guide": "clippers",
   "enable": [
     "smart_notes",
-    "phrase_check"
+    "phrase_check",
+    "translate"
   ],
   "shots": [
     {

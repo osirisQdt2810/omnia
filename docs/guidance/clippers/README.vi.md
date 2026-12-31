@@ -16,12 +16,12 @@ Bạn đọc một bài báo trong Chrome và gặp từ *ubiquitous*.
    trên khung của Web Clipper, rồi làm theo các bước trên màn hình. Dưới **(+) Note mới với Smart
    Notes**, chọn ô để Smart Notes điền các note mà clipper đó gửi tới: ô này tắt cho tới khi bạn
    chọn.
-   ![Trang Clipper: dịch vụ kết nối ở trên, rồi Web Clipper và Desktop Clipper cạnh nhau, mỗi clipper có bốn công tắc](images/01-page.vi.png)
+   ![Trang Clipper: dịch vụ kết nối ở trên, rồi Web Clipper và Desktop Clipper cạnh nhau, mỗi clipper có năm công tắc](images/01-page.vi.png)
 2. **Cài AnkiConnect.** Tools → Add-ons → Get Add-ons…, mã **2055492159**, rồi khởi động lại
    Anki. Nút **(+)** thêm note thông qua nó. Web Clipper còn cần AnkiConnect cho phép nó:
    [trang của Web Clipper](https://github.com/osirisQdt2810/omnia-web-clipper#ankiconnect-setup-required)
    chỉ cách làm.
-3. **Nhấn đúp vào từ.** Một thanh nhỏ hiện ra với ba nút. Để Anki mở trong lúc bạn đọc.
+3. **Nhấn đúp vào từ.** Một thanh nhỏ hiện ra với các nút của nó. Để Anki mở trong lúc bạn đọc.
    ![Thanh nhỏ của Web Clipper dưới một từ đã chọn: thêm, tra cứu (có số 1) và sửa](images/pill.png)
 4. **Nhìn nút 🔍 trước.** Một con số nghĩa là bạn đã có từng ấy thẻ cho từ này; nút mờ nghĩa là
    chưa có. Bấm vào để xem note, phát âm thanh hoặc mở nó trong Anki.
@@ -31,13 +31,15 @@ Bạn đọc một bài báo trong Chrome và gặp từ *ubiquitous*.
 6. **Chọn câu của chính bạn và bấm 🪄.** Phrase Check sửa từng lỗi, kèm **Why?** để xem lý do.
    **Copy** câu đã sửa, hoặc **Save to Anki** để luyện sau.
    ![Phrase Check: "I am agree with you" thành "I agree with you", kèm lý do](images/fix.png)
+7. **Chọn một câu bạn không hiểu và bấm nút dịch màu xanh dương.** Khung **Translation** hiện câu đó
+   bằng ngôn ngữ của bạn. Mỗi clipper có cài đặt **Translate into** riêng, ban đầu là tiếng Việt.
 
 Trong Desktop Clipper, bạn còn có thể bấm:
 
 - `Ctrl+Shift+A` (`Cmd+Shift+A` trên Mac) để lấy phần bạn đã chọn;
 - `Ctrl+Shift+O` (`Cmd+Shift+O` trên Mac) để khoanh một vùng chữ trên màn hình.
 
-Khung của mỗi clipper có bốn công tắc. Mỗi công tắc hiện hoặc ẩn một nút của clipper đó, để bạn
+Khung của mỗi clipper có năm công tắc. Mỗi công tắc hiện hoặc ẩn một nút của clipper đó, để bạn
 giữ mỗi clipper đúng với việc bạn dùng nó:
 
 - **🔍 Tra từ:** nút kính lúp. Khi bật, **Thiết lập tra cứu…** nằm ngay dưới: các
@@ -56,6 +58,8 @@ giữ mỗi clipper đúng với việc bạn dùng nó:
   Cả hai clipper bắt đầu với nơi lưu mà Phrase Check dùng trước đây. Nếu Phrase Check đang tắt,
   khung sẽ báo, kèm đường dẫn để mở nó.
   ![Sửa một câu đang bật: deck và note type mà câu lưu từ clipper này sẽ vào](images/02-fix-phrase.vi.png)
+- **🌐 Dịch phần đã chọn:** nút dịch. Nút này chỉ hiện khi Translate cũng đang bật trong Omnia; nếu
+  Translate đang tắt, khung sẽ báo, kèm đường dẫn để mở nó.
 
 Trang này còn có:
 
@@ -73,6 +77,7 @@ Clipper tự nhận công tắc bạn vừa đổi: Web Clipper khi bạn quay l
 - **(+) cần AnkiConnect.** Web Clipper còn cần AnkiConnect cho phép nó.
 - **🪄 cần Phrase Check** đang bật, kèm một model văn bản trong [cài đặt AI](../ai-settings/README.md).
   Xem [hướng dẫn Phrase Check](../phrase-check/README.md).
+- **Nút dịch cần Translate** đang bật. Xem [hướng dẫn Translate](../translate/README.vi.md).
 - **Smart Notes chỉ điền note type đã được thiết lập.** Xem
   [hướng dẫn Smart Notes](../smart-notes/README.md).
 - **Tạo lại từ khung tra cứu** cần bật **Tạo lại từ clipper** trong tùy chọn của Smart Notes,
@@ -88,6 +93,7 @@ Clipper tự nhận công tắc bạn vừa đổi: Web Clipper khi bạn quay l
 | **(+)** không thêm gì | Kiểm tra Anki đang mở và đã cài AnkiConnect (mã 2055492159); với Web Clipper, kiểm tra AnkiConnect cho phép nó |
 | Thiếu một nút cạnh phần đã chọn | Công tắc của nút đó đang tắt trong khung của clipper ở trang **Clipper**. Nếu thiếu cả 🔍 và 🪄, có thể tùy chọn tra từ của chính clipper đang tắt, hoặc clipper đã cũ: cập nhật nó ở đó |
 | *Phrase Check is switched off in Omnia* | Bật Phrase Check: Tools → Omnia → **Phrase Check** |
+| Không có nút dịch | Bật Translate: Tools → Omnia → **Translate**. Nếu đã bật, hãy cập nhật clipper |
 | Note mới chỉ có từ và câu chứa nó | Chọn ô dưới **(+) Note mới với Smart Notes** trong khung của clipper đó; kiểm tra Smart Notes đang bật và đã thiết lập cho [note type](../glossary/README.vi.md#note-type) đó |
 | Không bật được **↻ Tạo lại** | Bật **🔍 Tra từ** và **(+) Note mới với Smart Notes** trong cùng khung trước |
 | Các nút tạo lại trong khung tra cứu bị mờ | Bật **Tạo lại từ clipper** trong tùy chọn của Smart Notes |

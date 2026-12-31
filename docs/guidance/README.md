@@ -48,6 +48,7 @@ How to use each Omnia feature, one worked example at a time.
 | [Answer Grading](answer-grading/README.md) | Grades a typed answer by how much of it was right, and a click or a quiz by the share right |
 | [Study Path](study-path/README.md) | Opens practice, then the Mock card, once their topics are learned |
 | [Teacher's Note](teacher-note/README.md) | An AI model says how your own-words answer on a lesson card went |
+| [Translate](translate/README.md) | Shows a text you select on any page in your own language |
 | [Shortcuts](shortcuts/README.md) | Your own key submits what you type, and stray letters open nothing while you review |
 | [Voice Answer](voice-answer/README.md) | Say your answer instead of typing it |
 

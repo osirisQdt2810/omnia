@@ -86,7 +86,7 @@ Your feature settings are in the collection, so reinstalling Omnia does not rese
 
 ## AI providers and keys
 
-Only the AI features need this: Smart Notes, Phrase Check and the voice features. Everything
+Only the AI features need this: Smart Notes, Phrase Check, Translate and the voice features. Everything
 else works with no account and no network.
 
 Open **Tools → Omnia → AI → Settings**:

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **New: Translate.** Select a text in the browser or on the desktop, press the clipper's new translate button, and read it in
+  your own language. Switch **Translate** on in *Tools → Omnia*, and update the clippers. Each clipper has its own language,
+  Vietnamese to start with; the model is chosen on Translate's page, and a model made only for translation works too.
 - **Fixed: with a Bluetooth headset, a card's audio could start four seconds late.** After a quiet card, a Mac let the headset
   stop just as the next audio began. With **Bluetooth headset** on *Wait for the switch*, Voice Answer now keeps it awake while
   you review, with the microphone closed and the sound at full quality.

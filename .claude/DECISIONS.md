@@ -7223,3 +7223,30 @@ still). Standard, Robust and AI's fallback keep theirs: there the level is all t
 
 **Consequences.** Replayed over 120 recorded listens, 5 more start (4 hold words) and none is lost; over 60 recordings of a room
 with no words, none more starts. A voice across the room is still kept out by the level that is left.
+
+---
+
+## ADR-176: Translation is a provider kind of its own, and a language model is one way to do it
+
+**Date:** 2026-12-31 · **Status:** accepted
+
+**Context.** The clippers translate a selection (`POST /translate`). Any language model can, but models made only for translation
+exist and each wants its own published wording, and services such as DeepL are no language model at all. Sent through the `text`
+kind, all three would end as special cases inside the feature.
+
+**Decision.**
+- `core/intelligence/providers/translate/`: `TranslationProvider.translate(text, target, source, instructions)` and
+  `TRANSLATION_REGISTRY` (ADR-014), empty today. `LanguageModelTranslator` wraps any `LLMProvider`; how the model is asked is a
+  `PromptStyle` picked by its id (general, Hunyuan MT, TranslateGemma), and the reply is cleaned of what models add.
+- `AI_KINDS` gains `translate`. `ProviderHub.translator()` resolves the caller's pin, the feature's `translate` choice, then
+  Omnia's default **text** model; a name in the registry builds that class, any other is a language model. No tab in AI settings.
+- The general style fences the selection as data. The published wordings have no place for that, nor for the learner's instructions.
+- The source language is told by letters and common words, never by a second call; unsure is `""`.
+- Phrase Check's answer cache became `core/intelligence/answers` and its languages `core/language/names`, for both features.
+- `GET /features` serves `translate` only while the feature is on, unlike the older buttons.
+- The provider layer holds seven subpackages, one per kind beside `hub`, `endpoints` and `infer`: pinned in `test_package_shape`.
+
+**Consequences.**
+- (+) A new translation service is one subclass and one registration.
+- (−) A service with a key of its own will still need a settings section and a card in Keys; none exists yet.
+- (−) TranslateGemma on a server that applies its chat template wants structured content, which is not sent.
