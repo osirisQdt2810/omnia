@@ -65,6 +65,10 @@ _OMNIA_PHRASES = (
     "cài đặt ai",
 )
 
+#: Registered names that are everyday words too: "Translate this script to Java" does not name
+#: the feature. Coverage and the BM25 score decide for a question that does.
+_EVERYDAY_NAMES = frozenset({"translate"})
+
 #: Anki's own names and nouns, EN and VI.
 _ANKI_PHRASES = (
     "anki",
@@ -345,7 +349,8 @@ class ScopeLexicon:
         names: Iterable[str] = (),
         anki_terms: Iterable[str] = (),
     ) -> None:
-        self._omnia = self._terms(tokenizer, [*_OMNIA_PHRASES, *names])
+        own = [name for name in names if name.casefold() not in _EVERYDAY_NAMES]
+        self._omnia = self._terms(tokenizer, [*_OMNIA_PHRASES, *own])
         self._anki = self._terms(tokenizer, _ANKI_PHRASES) | frozenset(anki_terms)
 
     @property
