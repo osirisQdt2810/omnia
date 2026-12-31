@@ -7,23 +7,38 @@ from omnia.core.components.config.models import (
     OpenAICompatibleLLMSettings,
     TTSSettings,
 )
-from omnia.core.intelligence.providers.hub.views.accounts import merge_usage
 from omnia.plugins.intelligence.smart_notes.config import (
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
-from omnia.plugins.intelligence.smart_notes.engine.account import (
-    models_in_use as _models_in_use,
-)
+from omnia.plugins.intelligence.smart_notes.engine.account import models_in_use
 
 
-def models_in_use(*args):
-    """The (provider, model) pairs in use, per kind: the join key, without the shown label."""
-    return {
-        kind: [{"provider": row["provider"], "model": row["model"]} for row in rows]
-        for kind, rows in _models_in_use(*args).items()
-    }
+def _keys(rows) -> list[tuple[str, str, str]]:
+    """What each row is counted under, without the label shown."""
+    return [(row["provider"], row["model"], row["voice"]) for row in rows]
+
+
+def _sound(*fields, llm=None, tts=None) -> list[tuple[str, str, str]]:
+    """The sound rows of a note type whose tts fields are ``fields``."""
+    rows = [
+        SmartNotesFieldConfig(field=f"Audio{i}", type="tts", **field)
+        for i, field in enumerate(fields)
+    ]
+    models = models_in_use(_settings(rows), llm or _llm(), tts or TTSSettings())
+    return _keys(models["sound"])
+
+
+def _endpoints() -> LLMSettings:
+    return LLMSettings.parse_obj(
+        {
+            "custom": {
+                "home-server": {"tts_model": "kokoro-82m", "text_model": "qwen"},
+                "other": {"text_model": "llama"},
+            }
+        }
+    )
 
 
 def _settings(fields=None) -> SmartNotesSettings:
@@ -47,14 +62,11 @@ def _llm() -> LLMSettings:
 
 class TestModelsInUse:
     def test_central_defaults_always_present(self):
-        # The config id 'openai' is normalized to the class name 'openai_compatible' (what the
-        # usage recorder stores) so the models-in-use rows join against recorded usage.
         models = models_in_use(_settings(), _llm(), TTSSettings())
-        assert {"provider": "openai_compatible", "model": "gpt-text"} in models["text"]
-        assert {"provider": "openai_compatible", "model": "gpt-image"} in models[
-            "image"
-        ]
-        assert {"provider": "google_translate", "model": "(default)"} in models["sound"]
+
+        assert _keys(models["text"]) == [("openai", "gpt-text", "")]
+        assert _keys(models["image"]) == [("openai", "gpt-image", "")]
+        assert _keys(models["sound"]) == [("google_translate", "", "")]
 
     def test_field_override_provider_and_model(self):
         fields = [
@@ -66,115 +78,88 @@ class TestModelsInUse:
             )
         ]
         models = models_in_use(_settings(fields), _llm(), TTSSettings())
-        assert {"provider": "gemini", "model": "gemini-2.0-flash"} in models["text"]
+        assert ("gemini", "gemini-2.0-flash", "") in _keys(models["text"])
 
-    def test_blank_override_substitutes_central_default(self):
-        fields = [SmartNotesFieldConfig(field="Meaning", type="text")]
-        models = models_in_use(_settings(fields), _llm(), TTSSettings())
-        # The field inherits the central provider+model; only one distinct text entry. The
-        # provider is normalized to the recorder's class name 'openai_compatible'.
-        assert models["text"] == [
-            {"provider": "openai_compatible", "model": "gpt-text"}
-        ]
-
-    def test_sound_uses_voice_as_model(self):
+    def test_a_blank_override_is_the_central_default(self):
         fields = [
-            SmartNotesFieldConfig(field="Audio", type="tts", voice="alloy"),
-            SmartNotesFieldConfig(field="Audio2", type="tts"),  # blank voice
+            SmartNotesFieldConfig(field="A", type="text"),
+            SmartNotesFieldConfig(field="B", type="text"),
+            SmartNotesFieldConfig(field="Pic", type="image"),
         ]
         models = models_in_use(_settings(fields), _llm(), TTSSettings())
-        assert {"provider": "google_translate", "model": "alloy"} in models["sound"]
-        assert {"provider": "google_translate", "model": "(default)"} in models["sound"]
+        assert _keys(models["text"]) == [("openai", "gpt-text", "")]
+        assert _keys(models["image"]) == [("openai", "gpt-image", "")]
+
+    def test_a_provider_named_alone_uses_its_own_configured_model(self):
+        """Not the default provider's model, which that provider would never be asked for."""
+        fields = [
+            SmartNotesFieldConfig(field=f, type="text", provider=f"custom:{f}")
+            for f in ("home-server", "other")
+        ]
+        rows = models_in_use(_settings(fields), _endpoints(), TTSSettings())["text"]
+
+        assert _keys(rows)[1:] == [
+            ("custom:home-server", "qwen", ""),
+            ("custom:other", "llama", ""),
+        ]
+
+    def test_each_row_is_named_as_it_was_configured(self):
+        fields = [
+            SmartNotesFieldConfig(field="A", type="text", provider="custom:other"),
+            SmartNotesFieldConfig(field="B", type="text", provider="gemini"),
+        ]
+        rows = models_in_use(_settings(fields), _endpoints(), TTSSettings())["text"]
+
+        assert [r["label"] for r in rows][1:] == ["other", "Gemini (AI Studio)"]
+
+
+class TestTheSoundInUse:
+    def test_the_model_a_field_names_else_its_endpoint_s(self):
+        endpoint = {"provider": "custom:home-server", "voice": "af_heart"}
+
+        assert _sound(endpoint, {**endpoint, "model": "vieneu"}, llm=_endpoints())[
+            1:
+        ] == [
+            ("custom:home-server", "kokoro-82m", "af_heart"),
+            ("custom:home-server", "vieneu", "af_heart"),
+        ]
+
+    def test_a_field_left_blank_is_the_default_s_model_and_voice(self):
+        tts = TTSSettings(
+            provider="custom:home-server", endpoint_model="m", endpoint_voice="v"
+        )
+
+        assert _sound({}, llm=_endpoints(), tts=tts) == [
+            ("custom:home-server", "m", "v")
+        ]
+
+    def test_a_provider_with_no_model_has_none(self):
+        assert ("edge_tts", "", "en-US-AriaNeural") in _sound(
+            {"provider": "edge_tts", "voice": "en-US-AriaNeural", "model": "stale"}
+        )
 
     def test_a_random_voice_lists_every_candidate(self):
         # Each note is spoken by one of them, and usage is recorded per concrete voice, so the
         # tab must list each one or the recorded calls never join to a row.
-        fields = [
-            SmartNotesFieldConfig(
-                field="Audio", type="tts", provider="edge_tts", voice="random:vi"
-            )
-        ]
-        sound = models_in_use(_settings(fields), _llm(), TTSSettings())["sound"]
-        assert {"provider": "edge_tts", "model": "vi-VN-HoaiMyNeural"} in sound
-        assert {"provider": "edge_tts", "model": "vi-VN-NamMinhNeural"} in sound
-        assert all(row["model"] != "random:vi" for row in sound)
+        sound = _sound({"provider": "edge_tts", "voice": "random:vi"})
+
+        assert ("edge_tts", "", "vi-VN-HoaiMyNeural") in sound
+        assert ("edge_tts", "", "vi-VN-NamMinhNeural") in sound
+        assert all(voice != "random:vi" for _, _, voice in sound)
 
     def test_a_random_voice_of_an_endpoint_lists_the_ones_it_remembers(self):
-        fields = [
-            SmartNotesFieldConfig(
-                field="Audio",
-                type="tts",
-                provider="custom:home-server",
-                voice="random:vi:an|nam",
-            )
-        ]
-        sound = models_in_use(_settings(fields), _llm(), TTSSettings())["sound"]
-        assert [r["model"] for r in sound if r["provider"] == "custom:home-server"] == [
-            "an",
-            "nam",
+        field = {"provider": "custom:home-server", "voice": "random:vi:an|nam"}
+
+        assert _sound(field, llm=_endpoints())[1:] == [
+            ("custom:home-server", "kokoro-82m", "an"),
+            ("custom:home-server", "kokoro-82m", "nam"),
         ]
 
     def test_a_random_voice_without_a_provider_is_the_default(self):
         # Generation degrades it to Auto-detect, so that is what it calls.
-        fields = [SmartNotesFieldConfig(field="Audio", type="tts", voice="random:vi")]
-        sound = models_in_use(_settings(fields), _llm(), TTSSettings())["sound"]
-        assert sound == [{"provider": "google_translate", "model": "(default)"}]
+        assert _sound({"voice": "random:vi"}) == [("google_translate", "", "")]
 
-    def test_each_row_is_named_as_it_was_configured(self):
-        """An endpoint's calls are recorded as ``openai_compatible``; the table names it by
-        its label, as every picker does."""
-        llm = LLMSettings.parse_obj(
-            {"provider": "custom:gpu", "custom": {"gpu": {"base_url": "http://h/v1"}}}
-        )
-        fields = [
-            SmartNotesFieldConfig(field="Meaning", type="text", provider="gemini")
+    def test_a_deleted_engine_with_no_endpoint_is_listed_as_chosen(self):
+        assert _sound({"provider": "kokoro", "voice": "af_heart"})[1:] == [
+            ("kokoro", "", "af_heart")
         ]
-
-        rows = _models_in_use(_settings(fields), llm, TTSSettings())["text"]
-
-        assert [(r["provider"], r["label"]) for r in rows] == [
-            ("openai_compatible", "gpu"),
-            ("gemini", "Gemini (AI Studio)"),
-        ]
-
-    def test_distinct_pairs_are_deduped(self):
-        fields = [
-            SmartNotesFieldConfig(field="A", type="text"),
-            SmartNotesFieldConfig(
-                field="B", type="text"
-            ),  # same inherited (provider,model)
-        ]
-        models = models_in_use(_settings(fields), _llm(), TTSSettings())
-        assert len(models["text"]) == 1
-
-    def test_image_field_uses_image_model(self):
-        fields = [SmartNotesFieldConfig(field="Pic", type="image")]
-        models = models_in_use(_settings(fields), _llm(), TTSSettings())
-        assert models["image"] == [
-            {"provider": "openai_compatible", "model": "gpt-image"}
-        ]
-
-    def test_openrouter_id_normalized_to_recorder_class_name(self):
-        # The recorder writes openai-family rows under the class name 'openai_compatible'; a
-        # collection configured with the 'openrouter' id must produce a models-in-use row that
-        # joins against that recorded row (M2 regression).
-        llm = LLMSettings(
-            provider="openrouter",
-            openrouter=OpenAICompatibleLLMSettings(api_key="k", text_model="gpt-text"),
-        )
-        models = models_in_use(_settings(), llm, TTSSettings())["text"]
-        rows = [
-            {
-                "kind": "text",
-                "provider": "openai_compatible",
-                "model": "gpt-text",
-                "calls": 4,
-                "in_chars": 10,
-                "out_chars": 20,
-                "last_used_ts": 5.0,
-            }
-        ]
-        merged = merge_usage(models, rows, "text")
-        match = next(m for m in merged if m["model"] == "gpt-text")
-        assert match["provider"] == "openai_compatible"
-        assert match["calls"] == 4

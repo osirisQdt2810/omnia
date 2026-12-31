@@ -19,7 +19,6 @@ from omnia.core.components.config.models import (
 )
 from omnia.core.intelligence.providers.hub.views.accounts import (
     KEY_CARD_SPECS,
-    canonical_llm_provider,
     card_state,
     central_models,
     credit_note,
@@ -109,6 +108,7 @@ class TestMergeUsage:
                 "provider": "openai",
                 "label": "OpenAI",
                 "model": "m",
+                "voice": "",
                 "calls": 0,
                 "in_chars": 0,
                 "out_chars": 0,
@@ -117,6 +117,156 @@ class TestMergeUsage:
                 "last_used_ts": None,
             }
         ]
+
+    def test_the_most_called_come_first_and_the_unused_last(self):
+        models = [{"provider": "gemini", "model": m} for m in ("unused", "few")]
+        rows = [
+            {"kind": "text", "provider": "gemini", "model": m, "calls": n}
+            for m, n in (("few", 2), ("many", 1204))
+        ]
+
+        merged = merge_usage(models, rows, "text")
+
+        assert [r["model"] for r in merged] == ["many", "few", "unused"]
+
+    def test_two_endpoints_are_two_rows(self):
+        rows = [
+            {"kind": "text", "provider": p, "model": "m", "calls": n}
+            for p, n in (("custom:home-server", 3), ("custom:other", 1))
+        ]
+
+        merged = merge_usage([], rows, "text")
+
+        assert [(r["label"], r["calls"]) for r in merged] == [
+            ("home-server", 3),
+            ("other", 1),
+        ]
+
+
+def _in_use(provider: str, model: str = "", voice: str = "") -> dict:
+    return {"provider": provider, "model": model, "voice": voice}
+
+
+def _old(kind: str, provider: str, model: str, calls: int = 5, ts: float = 9.0) -> dict:
+    """A row as every build before the ``voice`` key stored it."""
+    return {
+        "kind": kind,
+        "provider": provider,
+        "model": model,
+        "calls": calls,
+        "in_chars": 10,
+        "out_chars": 20,
+        "in_tokens": 0,
+        "out_tokens": 0,
+        "last_used_ts": ts,
+    }
+
+
+def _shown(merged: list[dict]) -> list[tuple]:
+    return [(r["label"], r["model"], r["voice"], r["calls"]) for r in merged]
+
+
+class TestRowsAnOlderBuildStored:
+    """They are synced and never rewritten (ADR-010), so each reading sorts them out."""
+
+    def test_an_old_sound_row_s_model_is_its_voice(self):
+        rows = [_old("sound", "edge_tts", "en-US-AriaNeural")]
+
+        assert _shown(merge_usage([], rows, "sound")) == [
+            ("Edge TTS", "", "en-US-AriaNeural", 5)
+        ]
+
+    def test_it_is_counted_with_what_the_same_voice_speaks_now(self):
+        rows = [
+            _old("sound", "edge_tts", "en-US-AriaNeural", 5, ts=9.0),
+            {**_old("sound", "edge_tts", "", 2, ts=4.0), "voice": "en-US-AriaNeural"},
+        ]
+
+        (row,) = merge_usage([], rows, "sound")
+
+        assert (row["calls"], row["in_chars"], row["last_used_ts"]) == (7, 20, 9.0)
+
+    def test_an_old_default_voice_is_the_default_voice(self):
+        rows = [_old("sound", "google_translate", "(default)")]
+
+        merged = merge_usage([_in_use("google_translate")], rows, "sound")
+
+        assert _shown(merged) == [("Google Translate", "", "", 5)]
+
+    def test_a_sound_under_the_class_name_goes_to_the_endpoint_with_that_voice(self):
+        models = [
+            _in_use("custom:home-server", "kokoro-82m", "af_heart"),
+            _in_use("custom:other", "vieneu", "an"),
+            _in_use("edge_tts", "", "af_heart"),  # never recorded as infer
+        ]
+
+        merged = merge_usage(models, [_old("sound", "infer", "af_heart")], "sound")
+
+        assert _shown(merged)[0] == ("home-server", "kokoro-82m", "af_heart", 5)
+        assert len(merged) == 3
+
+    @pytest.mark.parametrize(
+        ("kind", "provider"),
+        [
+            ("text", "custom:home-server"),
+            ("image", "custom:home-server"),
+            ("text", "openrouter"),
+        ],
+    )
+    def test_a_text_or_an_image_goes_to_the_provider_with_that_model(
+        self, kind, provider
+    ):
+        merged = merge_usage(
+            [_in_use(provider, "m"), _in_use("gemini", "m")],
+            [_old(kind, "openai_compatible", "m")],
+            kind,
+        )
+
+        assert (merged[0]["provider"], merged[0]["calls"]) == (provider, 5)
+        assert len(merged) == 2
+
+    def test_the_endpoint_may_be_one_only_its_newer_calls_list(self):
+        rows = [
+            _old("text", "openai_compatible", "m", 5),
+            _old("text", "custom:home-server", "m", 2),
+        ]
+
+        assert _shown(merge_usage([], rows, "text")) == [("home-server", "m", "", 7)]
+
+    def test_with_two_that_match_it_stays_a_row_of_its_own(self):
+        models = [
+            _in_use("custom:home-server", "kokoro-82m", "af_heart"),
+            _in_use("custom:other", "kokoro-82m", "af_heart"),
+        ]
+
+        merged = merge_usage(models, [_old("sound", "infer", "af_heart")], "sound")
+
+        assert _shown(merged) == [
+            ("Your server (before this version)", "", "af_heart", 5),
+            ("home-server", "kokoro-82m", "af_heart", 0),
+            ("other", "kokoro-82m", "af_heart", 0),
+        ]
+
+    def test_with_none_it_is_named_in_the_learner_s_language(self):
+        from omnia.core.language import i18n
+
+        try:
+            i18n.set_language("vi")
+            (sound,) = merge_usage([], [_old("sound", "infer", "an")], "sound")
+            (text,) = merge_usage([], [_old("text", "openai_compatible", "m")], "text")
+        finally:
+            i18n.set_language("en")
+
+        assert sound["label"] == "Server của bạn (trước phiên bản này)"
+        assert text["label"] == "Server hoặc dịch vụ trên mạng (trước phiên bản này)"
+
+    def test_reading_leaves_the_stored_row_as_it_was(self):
+        row = _old("sound", "infer", "af_heart")
+        before = dict(row)
+
+        merge_usage([_in_use("custom:home-server", "k", "af_heart")], [row], "sound")
+
+        assert row == before
 
 
 class TestDefaultModels:
@@ -406,32 +556,6 @@ class TestFetchCredit:
         assert provider.fetch_credit() is None
 
 
-class TestUsageForACustomEndpointJoins:
-    """A user's own endpoint is an openai-compatible one under a name they chose.
-
-    The usage recorder writes each row under the provider CLASS name, so every openai-family
-    id collapses to `openai_compatible`. The registry does not know a `custom:` name, so it
-    passed through unchanged and the join key never matched: the usage table showed a
-    `custom:gpu` row with zero calls beside an `openai_compatible` row carrying the counts
-    those very calls had made.
-    """
-
-    def _canonical(self, provider):
-        return canonical_llm_provider(provider)
-
-    def test_a_custom_endpoint_resolves_to_the_class_that_serves_it(self):
-        assert self._canonical("custom:gpu") == self._canonical("openai_compatible")
-
-    def test_the_shipped_family_still_collapses(self):
-        assert self._canonical("openrouter") == self._canonical("openai_compatible")
-
-    def test_a_provider_of_its_own_is_left_alone(self):
-        assert self._canonical("gemini") != self._canonical("openai_compatible")
-
-    def test_a_name_nothing_knows_passes_through(self):
-        assert self._canonical("not-a-provider") == "not-a-provider"
-
-
 class TestASelfHostedModelIdCanBeEntered:
     """There has to be somewhere to TYPE the model id, or the design is circular.
 
@@ -499,28 +623,23 @@ class TestCentralModels:
         models = central_models(_llm(), TTSSettings())
 
         assert models == {
-            "text": [
-                {
-                    "provider": "openai_compatible",
-                    "model": "gpt-text",
-                    "label": "OpenAI",
-                }
-            ],
-            "image": [
-                {
-                    "provider": "openai_compatible",
-                    "model": "gpt-image",
-                    "label": "OpenAI",
-                }
-            ],
-            "sound": [
-                {
-                    "provider": "google_translate",
-                    "model": "(default)",
-                    "label": "Google Translate",
-                }
-            ],
+            "text": [{**_in_use("openai", "gpt-text"), "label": "OpenAI"}],
+            "image": [{**_in_use("openai", "gpt-image"), "label": "OpenAI"}],
+            "sound": [{**_in_use("google_translate"), "label": "Google Translate"}],
         }
+
+    def test_the_default_sound_is_the_model_and_the_voice_that_speak(self):
+        llm = LLMSettings.parse_obj(
+            {"custom": {"home-server": {"tts_model": "kokoro-82m"}}}
+        )
+        tts = TTSSettings(provider="custom:home-server", endpoint_voice="af_heart")
+
+        assert central_models(llm, tts)["sound"] == [
+            {
+                **_in_use("custom:home-server", "kokoro-82m", "af_heart"),
+                "label": "home-server",
+            }
+        ]
 
     def test_an_unset_model_reads_default(self):
         # A new endpoint claims no image model (ADR-022), so there is no id to name.
@@ -533,10 +652,9 @@ class TestCentralModels:
 
         rows = central_models(llm, TTSSettings())["text"]
 
-        assert rows[0]["provider"] == "openai_compatible"
+        assert rows[0]["provider"] == "custom:gpu"
 
-    def test_but_shown_by_its_label_not_the_class_name(self):
-        """The usage table named the endpoint "openai_compatible"; it reads as every picker."""
+    def test_and_shown_by_its_label(self):
         llm = LLMSettings.parse_obj({"provider": "custom:gpu", "custom": {"gpu": {}}})
 
         rows = merge_usage(central_models(llm, TTSSettings())["text"], [], "text")

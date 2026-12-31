@@ -36,7 +36,6 @@ from __future__ import annotations
 from omnia.core.intelligence.providers.hub.views.accounts import (
     KEY_CARD_SPECS,
     Row,
-    canonical_llm_provider,
     central_models,
     credit_note,
     default_models,
@@ -81,7 +80,6 @@ __all__ = [
     "ProviderLabels",
     "ProviderOffer",
     "Row",
-    "canonical_llm_provider",
     "catalog_payload",
     "central_models",
     "credit_note",

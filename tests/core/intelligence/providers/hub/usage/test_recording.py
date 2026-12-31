@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.components.config.models import (
     LLMSettings,
     OpenAICompatibleLLMSettings,
@@ -12,6 +14,7 @@ from omnia.core.intelligence.providers.hub.usage import (
     NullUsageRecorder,
     RecordingLLMProvider,
     RecordingTTSProvider,
+    SoundSource,
 )
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
@@ -292,23 +295,45 @@ class TestRecordingLLMProvider:
 
 
 class TestRecordingTTSProvider:
-    def test_records_sound_with_voice_as_model(self):
-        recorder = _FakeRecorder()
-        provider = RecordingTTSProvider(FakeTTSProvider(audio=b"audio-bytes"), recorder)
-        audio = provider.synthesize("speak this", voice="alloy")
-        assert audio == b"audio-bytes"
-        call = recorder.calls[0]
-        assert call["kind"] == "sound"
-        assert call["provider"] == "fake"
-        assert call["model"] == "alloy"
-        assert call["in_chars"] == len("speak this")
-        assert call["out_chars"] == len(b"audio-bytes")
+    _SOURCE = SoundSource("custom:home-server", "kokoro-82m", "af_heart")
 
-    def test_no_voice_records_default_label(self):
+    def test_records_the_configured_provider_the_model_and_the_voice(self):
         recorder = _FakeRecorder()
-        provider = RecordingTTSProvider(FakeTTSProvider(), recorder)
-        provider.synthesize("hi")
-        assert recorder.calls[0]["model"] == "(default)"
+        provider = RecordingTTSProvider(
+            FakeTTSProvider(audio=b"audio-bytes"), recorder, self._SOURCE
+        )
+        audio = provider.synthesize("speak this", voice="am_adam")
+        assert audio == b"audio-bytes"
+        assert recorder.calls == [
+            {
+                "kind": "sound",
+                "provider": "custom:home-server",
+                "model": "kokoro-82m",
+                "voice": "am_adam",
+                "in_chars": len("speak this"),
+                "out_chars": len(b"audio-bytes"),
+            }
+        ]
+        assert provider.name == "fake"  # only the count is under the configured id
+
+    def test_a_call_without_a_voice_is_heard_in_the_configured_one(self):
+        recorder = _FakeRecorder()
+        RecordingTTSProvider(FakeTTSProvider(), recorder, self._SOURCE).synthesize("hi")
+        assert recorder.calls[0]["voice"] == "af_heart"
+
+    def test_a_model_of_one_voice_is_heard_in_it_whatever_is_asked(self):
+        recorder = _FakeRecorder()
+        source = SoundSource("custom:home-server", "piper-x", "default", one_voice=True)
+        RecordingTTSProvider(FakeTTSProvider(), recorder, source).synthesize(
+            "hi", voice="x"
+        )
+        assert recorder.calls[0]["voice"] == "default"
+
+    def test_without_a_source_the_wrapped_provider_names_the_call(self):
+        recorder = _FakeRecorder()
+        RecordingTTSProvider(FakeTTSProvider(), recorder).synthesize("hi")
+        call = recorder.calls[0]
+        assert (call["provider"], call["model"], call["voice"]) == ("fake", "", "")
 
     def test_proxies_audio_ext_and_name(self):
         provider = RecordingTTSProvider(FakeTTSProvider(), NullUsageRecorder())
@@ -390,6 +415,116 @@ class TestProviderHubRecording:
         call = recorder.calls[0]
         assert call["kind"] == "sound"
         assert call["provider"] == "google_translate"
+        assert (call["model"], call["voice"]) == ("", "")
+
+
+def _speaking(tts: dict, **pin) -> dict:
+    """The row one sound call of a hub over ``tts`` records, pinned with ``pin``."""
+    llm = LLMSettings.parse_obj(
+        {
+            "custom": {
+                "home-server": {
+                    "base_url": "http://127.0.0.1:9/v1",
+                    "tts_model": "kokoro-82m",
+                },
+                "other": {"base_url": "http://127.0.0.1:8/v1"},
+            }
+        }
+    )
+    recorder = _FakeRecorder()
+    hub = ProviderHub(llm, TTSSettings.parse_obj(tts), recorder=recorder)
+    built = hub.tts(**pin)
+    built._wrapped = FakeTTSProvider()  # nothing is sent
+    built.synthesize("hi", voice=pin.get("voice"))
+    call = recorder.calls[0]
+    return {key: call[key] for key in ("provider", "model", "voice")}
+
+
+class TestWhatASoundIsCountedUnder:
+    def test_an_endpoint_s_own_model(self):
+        said = _speaking({}, provider="custom:home-server", voice="af_heart")
+
+        assert said == {
+            "provider": "custom:home-server",
+            "model": "kokoro-82m",
+            "voice": "af_heart",
+        }
+
+    def test_the_model_a_choice_names(self):
+        said = _speaking({}, provider="custom:other", model="vieneu", voice="an")
+
+        assert said == {"provider": "custom:other", "model": "vieneu", "voice": "an"}
+
+    def test_omnia_s_default_model_and_voice_of_an_endpoint(self):
+        said = _speaking(
+            {
+                "provider": "custom:home-server",
+                "endpoint_model": "vieneu",
+                "endpoint_voice": "an",
+            }
+        )
+
+        assert said == {
+            "provider": "custom:home-server",
+            "model": "vieneu",
+            "voice": "an",
+        }
+
+    def test_a_provider_with_no_model_keeps_none_whatever_a_field_still_holds(self):
+        said = _speaking(
+            {"edge_tts": {"voice": "en-US-AriaNeural"}},
+            provider="edge_tts",
+            model="kokoro-82m",
+        )
+
+        assert said == {
+            "provider": "edge_tts",
+            "model": "",
+            "voice": "en-US-AriaNeural",
+        }
+
+    def test_a_cloud_provider_s_configured_model_and_voice(self):
+        said = _speaking({"openai": {"api_key": "k"}}, provider="openai")
+
+        assert said == {
+            "provider": "openai",
+            "model": "gpt-4o-mini-tts",
+            "voice": "alloy",
+        }
+
+
+class TestWhatATextIsCountedUnder:
+    @pytest.mark.parametrize(
+        ("provider", "recorded"),
+        [
+            ("", "custom:home-server"),
+            ("custom:other", "custom:other"),
+            ("openrouter", "openrouter"),
+            # The retired slot is the endpoint it moved to.
+            ("openai_compatible", "custom:home-server"),
+        ],
+    )
+    def test_the_configured_provider(self, provider, recorded):
+        endpoint = {
+            "base_url": "http://127.0.0.1:9/v1",
+            "api_key": "k",
+            "text_model": "m",
+        }
+        llm = LLMSettings.parse_obj(
+            {
+                "provider": "custom:home-server",
+                "custom": {"home-server": endpoint, "other": endpoint},
+                "openrouter": {"api_key": "k"},
+                "openai_compatible": {"moved_to": "home-server"},
+            }
+        )
+        recorder = _FakeRecorder()
+        reply = FakeHttpClient(json={"choices": [{"message": {"content": "ok"}}]})
+        built = ProviderHub(llm, http=reply, recorder=recorder).llm(provider=provider)
+        built.generate_text("p")
+
+        assert recorder.calls[0]["provider"] == recorded
+        assert built.name == "openai_compatible"
 
 
 class TestRecordingProviderForwardsEveryPublicMethod:

@@ -7,6 +7,7 @@ from collections.abc import Iterator, Sequence
 from typing import Any, Optional
 
 from omnia.core.intelligence.providers.hub.usage.recorder import UsageRecorder
+from omnia.core.intelligence.providers.hub.usage.sound_source import SoundSource
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.intelligence.providers.llm.provider import (
@@ -42,6 +43,10 @@ class RecordingLLMProvider(LLMProvider):
     ``text_model`` vs ``image_model``), so each kind is recorded under its own model — otherwise
     an image call would be logged under the text model, polluting the Image usage table with a
     text-model row.
+
+    ``provider`` is the CONFIGURED id the calls are counted under (``custom:<label>``,
+    ``openrouter``): several ids share one class, so the wrapped provider's name, which stands in
+    when none is given, cannot tell them apart.
     """
 
     def __init__(
@@ -51,11 +56,13 @@ class RecordingLLMProvider(LLMProvider):
         *,
         model: str,
         image_model: str = "",
+        provider: str = "",
     ) -> None:
         self._wrapped = wrapped
         self._recorder = recorder
         self._model = model
         self._image_model = image_model
+        self._provider = provider
 
     @property
     def name(self) -> str:  # type: ignore[override]
@@ -310,7 +317,7 @@ class RecordingLLMProvider(LLMProvider):
         with contextlib.suppress(Exception):
             self._recorder.record(
                 kind=kind,
-                provider=self._wrapped.name,
+                provider=self._provider or self._wrapped.name,
                 model=model or "(default)",
                 in_chars=in_chars,
                 out_chars=out_chars,
@@ -322,13 +329,20 @@ class RecordingLLMProvider(LLMProvider):
 class RecordingTTSProvider(TTSProvider):
     """Wraps a :class:`TTSProvider`, recording usage after each synthesis.
 
-    ``audio_ext`` / ``name`` / ``requires_api`` proxy the wrapped provider. The recorded
-    ``model`` is the voice (or ``"(default)"``). Recording never raises into the call.
+    ``audio_ext`` / ``name`` / ``requires_api`` proxy the wrapped provider. A call is counted
+    under ``source``'s configured provider and model (the wrapped provider's name, and no model,
+    without one) and the voice it is heard in. Recording never raises into the call.
     """
 
-    def __init__(self, wrapped: TTSProvider, recorder: UsageRecorder) -> None:
+    def __init__(
+        self,
+        wrapped: TTSProvider,
+        recorder: UsageRecorder,
+        source: Optional[SoundSource] = None,
+    ) -> None:
         self._wrapped = wrapped
         self._recorder = recorder
+        self._source = source or SoundSource(wrapped.name)
 
     @property
     def name(self) -> str:  # type: ignore[override]
@@ -355,8 +369,9 @@ class RecordingTTSProvider(TTSProvider):
         with contextlib.suppress(Exception):
             self._recorder.record(
                 kind="sound",
-                provider=self._wrapped.name,
-                model=voice or "(default)",
+                provider=self._source.provider,
+                model=self._source.model,
+                voice=self._source.spoken(voice or ""),
                 in_chars=len(text),
                 out_chars=len(audio),
             )

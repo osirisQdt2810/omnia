@@ -91,8 +91,12 @@ class AccountController:
         (no collection yet, a blob a newer build wrote) costs only those extra rows: the
         central defaults are listed on their own and the failure is logged.
         """
+        from omnia.core.intelligence.providers.hub.provider_configs import (
+            ProviderConfigs,
+        )
         from omnia.core.intelligence.providers.hub.views.accounts import central_models
 
+        configs = ProviderConfigs(self._ctx.repo)
         llm = self._ctx.repo.llm_settings()
         tts = self._ctx.repo.tts_settings()
         # ponytail: only Smart Notes is asked which models it pins; Phrase Check and later AI
@@ -106,10 +110,10 @@ class AccountController:
                 SmartNotesStore,
             )
 
-            return models_in_use(SmartNotesStore().load(), llm, tts)
+            return models_in_use(SmartNotesStore().load(), llm, tts, configs)
         except Exception:  # boundary: the window must open without Smart Notes' rules
             logger.exception("ai_settings: could not read Smart Notes' models in use")
-            return central_models(llm, tts)
+            return central_models(llm, tts, configs)
 
     def on_account_credit(self, _data: dict[str, Any]) -> None:
         """Fetch the OpenRouter credit off-thread; push it via ``window.__snCreditResult``.

@@ -590,12 +590,15 @@
         "</div>";
       return;
     }
+    const isSound = acctSubtab === "sound";
+    const isText = acctSubtab === "text";
     let html =
       // The shared data table (gui/shell/kit/web/tokens.css): a figure column's header wears the class its
       // cells do, so the header sits over its figures.
-      '<table class="omnia-table"><thead><tr>' +
+      '<table class="omnia-table sn-usage"><thead><tr>' +
       "<th>" + esc(t("Provider", "Nhà cung cấp")) + "</th>" +
       "<th>" + esc(t("Model", "Model")) + "</th>" +
+      (isSound ? "<th>" + esc(t("Voice", "Giọng")) + "</th>" : "") +
       '<th class="omnia-num">' + esc(t("Calls", "Lượt gọi")) + "</th>" +
       '<th class="omnia-num">' + esc(t("In", "Vào")) + "</th>" +
       '<th class="omnia-num">' + esc(t("Out", "Ra")) + "</th>" +
@@ -604,48 +607,104 @@
     rows.forEach(function (r) {
       html +=
         "<tr><td>" +
-        esc(r.label || r.provider) +
+        breakable(r.label || r.provider) +
         "</td><td>" +
-        // "(default)" is the row's join key, so it is translated only here, where it is shown.
-        esc(r.model === "(default)" ? t("(default)", "(mặc định)") : r.model) +
-        '</td><td class="omnia-num">' +
-        (r.calls || 0) +
+        breakable(modelName(r.model)) +
+        "</td>" +
+        (isSound ? "<td>" + breakable(modelName(r.voice || "(default)")) + "</td>" : "") +
+        '<td class="omnia-num">' +
+        figure(r.calls) +
         '</td><td class="omnia-num">' +
         amount(r.in_tokens, r.in_chars) +
         '</td><td class="omnia-num">' +
-        amount(r.out_tokens, r.out_chars) +
-        '</td><td class="omnia-fit">' +
-        fmtTime(r.last_used_ts) +
-        "</td></tr>";
+        // What a picture or a sound gave back is a file: its size, not a count of characters.
+        (isText ? amount(r.out_tokens, r.out_chars) : fileSize(r.out_chars)) +
+        "</td>" + lastCell(r.last_used_ts) + "</tr>";
     });
     acctUsageEl.innerHTML = html + "</tbody></table>";
   }
 
   /**
-   * Format a usage amount: exact tokens when the provider reported them, else the rough
-   * character count (TTS / google_translate don't return tokens).
+   * A model or a voice as the table shows it: "(default)" is part of the row's key, so it is
+   * translated only here, and a provider with no model to name shows "—".
+   * @param {string} name
+   * @return {string}
+   */
+  function modelName(name) {
+    return name === "(default)" ? t("(default)", "(mặc định)") : name || "—";
+  }
+
+  /**
+   * A name as HTML that breaks after its separators and between its CamelCase words first:
+   * "en-US-Andrew|Multilingual|Neural" rather than mid-word, where the column is narrow.
+   * @param {string} name
+   * @return {string}
+   */
+  function breakable(name) {
+    return String(name).split(/(?<=[-_./:])|(?<=[a-z])(?=[A-Z])/).map(esc).join("<wbr>");
+  }
+
+  /**
+   * A number in the page's language, its thousands separated: 27,076,907 (27.076.907).
+   * @param {?number} value
+   * @param {number=} digits Decimals at most (none by default).
+   * @return {string}
+   */
+  function figure(value, digits) {
+    return (value || 0).toLocaleString(
+      t("en-US", "vi-VN"), // i18n: keep (locale tags)
+      {maximumFractionDigits: digits || 0}
+    );
+  }
+
+  /**
+   * Format a usage amount: exact tokens when the provider reported them, else the characters
+   * sent or received (a text-to-speech service reports no tokens).
    * @param {?number} tokens Exact token count (0/absent → fall back to chars).
    * @param {?number} chars Character count.
    * @return {string}
    */
   function amount(tokens, chars) {
     if (tokens) {
-      return tokens + " tok";
+      return t("{n} tok", "{n} token", {n: figure(tokens)});
     }
-    return chars ? "~" + chars + " ch" : "0";
+    return chars ? t("{n} ch", "{n} ký\u00a0tự", {n: figure(chars)}) : "0";
   }
 
   /**
-   * Format a unix timestamp (seconds) for the "Last" column ("—" when never used).
-   * @param {?number} ts Epoch seconds, or null.
+   * A size in bytes as KB, MB or GB, of 1000 as macOS and disk makers count them.
+   * @param {?number} bytes
    * @return {string}
    */
-  function fmtTime(ts) {
-    if (!ts) {
-      return "—";
+  function fileSize(bytes) {
+    if (!bytes) {
+      return "0";
     }
-    // In Omnia's language, not the system's: a Vietnamese page says "14:58:51 6/12/2026".
-    return new Date(ts * 1000).toLocaleString(t("en-US", "vi-VN")); // i18n: keep (locale tags)
+    const units = ["KB", "MB", "GB"]; // i18n: keep (units)
+    let size = bytes / 1000;
+    let unit = 0;
+    // 999.95 is shown as 1,000.0: it belongs to the next unit.
+    while (size >= 999.95 && unit < units.length - 1) {
+      size /= 1000;
+      unit += 1;
+    }
+    return figure(Math.max(size, 0.1), 1) + "\u00a0" + units[unit];
+  }
+
+  /**
+   * The "Last" cell: the day of a unix timestamp (seconds), its time in the title, "—" when
+   * never used. In Omnia's language, not the system's: a Vietnamese page says "6/12/2026".
+   * @param {?number} ts Epoch seconds, or null.
+   * @return {string} The cell's HTML.
+   */
+  function lastCell(ts) {
+    if (!ts) {
+      return '<td class="omnia-fit">—</td>';
+    }
+    const when = new Date(ts * 1000);
+    const locale = t("en-US", "vi-VN"); // i18n: keep (locale tags)
+    return '<td class="omnia-fit" title="' + esc(when.toLocaleString(locale)) + '">' +
+      esc(when.toLocaleDateString(locale)) + "</td>";
   }
 
   /**

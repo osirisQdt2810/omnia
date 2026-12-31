@@ -1,6 +1,6 @@
 """Pure helper for the usage table: the models Smart Notes' rules will actually call.
 
-No Anki imports. :func:`models_in_use` gathers the distinct (provider, model/voice) pairs a
+No Anki imports. :func:`models_in_use` gathers the distinct (provider, model, voice) rows a
 collection's Smart Notes config will call, per kind (text / image / sound), substituting the
 central ``[llm]`` / ``[tts]`` defaults where a field leaves its override blank. It starts from
 :func:`omnia.core.intelligence.providers.hub.views.accounts.central_models` — the rows every profile lists — and
@@ -11,14 +11,14 @@ join with recorded usage, the default picker and the Keys cards are provider-lev
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
+from omnia.core.intelligence.providers.hub.provider_configs import ProviderConfigs
 from omnia.core.intelligence.providers.hub.views.accounts import (
     Row,
-    canonical_llm_provider,
     central_models,
-    llm_default_model,
-    usage_label,
+    llm_row,
+    sound_row,
 )
 from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.tts import voices_for
@@ -36,67 +36,53 @@ _TYPE_TO_KIND = {"text": "text", "image": "image", "tts": "sound"}
 
 
 def _sound_voices(field: SmartNotesFieldConfig) -> list[str]:
-    """The voice ids a sound field may call, as the usage recorder will name them.
+    """The voices a sound field names, ``""`` standing for the provider's configured one.
 
-    One for a pinned voice, ``"(default)"`` for Auto-detect (blank or ``AUTO_VOICES``), and
-    EVERY candidate for a "Random voice" choice — each note is spoken by one of them, so each
-    collects its own usage row. A random choice generation would degrade to Auto-detect (malformed, no provider
-    pinned, no candidate) is listed as ``"(default)"``, which is what it then calls.
+    One for a pinned voice, ``""`` for Auto-detect (blank or ``AUTO_VOICES``), and EVERY
+    candidate for a "Random voice" choice — each note is spoken by one of them, so each collects
+    its own usage row. A random choice generation would degrade to Auto-detect (malformed, no
+    provider pinned, no candidate) is ``""``, as Auto-detect is.
     """
     if field.voice == AUTO_VOICES:
-        return ["(default)"]
+        return [""]
     choice = RandomVoice.parse(field.voice)
     if choice is None:
-        return [field.voice or "(default)"]
+        return [field.voice]
     picks = choice.candidates(voices_for(field.provider)) if field.provider else []
-    return [pick.voice for pick in picks] or ["(default)"]
+    return [pick.voice for pick in picks] or [""]
 
 
 def models_in_use(
-    settings: SmartNotesSettings, llm: LLMSettings, tts: TTSSettings
+    settings: SmartNotesSettings,
+    llm: LLMSettings,
+    tts: TTSSettings,
+    configs: Optional[ProviderConfigs] = None,
 ) -> dict[str, list[Row]]:
-    """Return the distinct (provider, model) pairs in use, grouped by kind.
+    """Return the distinct (provider, model, voice) rows in use, grouped by kind.
 
-    Walks every per-note-type field, mapping its ``type`` to a kind (text/image/sound) and
-    its (provider, model/voice) — substituting the central default provider/model when a
-    field's override is blank. The central default for each kind is always included (via
-    :func:`~omnia.core.intelligence.providers.hub.views.accounts.central_models`), so an unconfigured collection
-    still lists something.
+    Walks every per-note-type field, mapping its ``type`` to a kind (text/image/sound). What a
+    field leaves blank is its provider's configured one, and a blank provider the central
+    default. The central default for each kind is always included (via
+    :func:`~omnia.core.intelligence.providers.hub.views.accounts.central_models`, which also
+    says what ``configs`` is for), so an unconfigured collection still lists something.
 
     Returns:
         ``{"text": [...], "image": [...], "sound": [...]}`` where each entry is
-        ``{"provider": p, "model": m}`` (for sound, ``model`` is the voice or "(default)").
+        ``{"provider", "model", "voice", "label"}`` (``voice`` is ``""`` but for sound).
     """
-    out = central_models(llm, tts)
-    seen = {
-        kind: {(row["provider"], row["model"]) for row in rows}
-        for kind, rows in out.items()
-    }
-
-    def add(kind: str, provider: str, model: str, configured: str) -> None:
-        key = (provider, model)
-        if key not in seen[kind]:
-            seen[kind].add(key)
-            out[kind].append(
-                {
-                    "provider": provider,
-                    "model": model,
-                    # Named as configured: an endpoint by its label, not its class's name.
-                    "label": usage_label(kind, configured),
-                }
-            )
-
+    configs = configs or ProviderConfigs(None, llm, tts)
+    out = central_models(llm, tts, configs)
     for note_type in settings.note_types:
         for field in note_type.fields:
             kind = _TYPE_TO_KIND.get(field.type)
             if kind is None:
                 continue
             if kind == "sound":
-                provider = field.provider or tts.provider
-                for voice in _sound_voices(field):
-                    add("sound", provider, voice, provider)
+                rows = [
+                    sound_row(configs, field.provider, field.model, voice)
+                    for voice in _sound_voices(field)
+                ]
             else:
-                provider = field.provider or llm.provider
-                model = field.model or llm_default_model(llm, kind) or "(default)"
-                add(kind, canonical_llm_provider(provider), model, provider)
+                rows = [llm_row(llm, kind, field.provider, field.model)]
+            out[kind].extend(row for row in rows if row not in out[kind])
     return out

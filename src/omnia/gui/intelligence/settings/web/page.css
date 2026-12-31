@@ -57,6 +57,13 @@ select:disabled { opacity: 0.7; }
 .sn-subtab.sn-subtab-active { color: var(--fg); font-weight: 600; border-bottom-color: var(--fg); }
 .sn-subtab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .sn-acct-empty { color: var(--fg-muted); font-style: italic; padding: 8px 2px; }
+/* The usage table, in the narrowest pane too: a long model or voice id breaks anywhere. */
+.sn-usage td { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .sn-usage th, .sn-usage td { padding-left: 4px; padding-right: 4px; font-size: var(--t-cap); }
+  /* An amount's unit goes under its number, a header of two words on two lines. */
+  .sn-usage th, .sn-usage td.omnia-num { white-space: normal; overflow-wrap: normal; }
+}
 .sn-acct-credit { color: var(--fg-muted); font-size: 12px; padding: 8px 2px; }
 .sn-acct-credit.sn-acct-credit-ok { color: var(--fg); }
 /* "Test playground" is a .sn-acct-section card; its title reads as the section header. */

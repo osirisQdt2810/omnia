@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 from pydantic import BaseModel
 
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.hub.usage.sound_source import SoundSource
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.language.i18n import Text
 
@@ -210,6 +211,41 @@ class ProviderConfigs:
         if name == "google_cloud":
             config = {**self.vertex_auth(), **config}
         return config
+
+    def sound_source(
+        self, name: str, *, model: str = "", voice: str = ""
+    ) -> SoundSource:
+        """What a call to TTS provider ``name`` is counted under: the configured provider, the
+        model that speaks (``model``, else the configured one) and the configured voice.
+
+        Read from the config the provider is built from, so the usage table lists what the
+        recorder writes. A deleted 0.5 engine is the endpoint that speaks for it now; ``voice``
+        is only read for one (:meth:`tts_config`). ``model`` is dropped for a provider that has
+        none to choose (Edge TTS): a field may still hold another provider's.
+
+        Raises:
+            ProviderError: When a deleted engine has no endpoint to speak for it.
+        """
+        from omnia.core.components.config.models import custom_provider_label
+        from omnia.core.intelligence.providers.infer.legacy_choices import (
+            LegacyChoiceTranslator,
+        )
+
+        config = self.tts_config(name, voice=voice)
+        has_models = "model" in config or bool(custom_provider_label(name))
+        provider = name
+        if self.is_legacy_tts(name):
+            translator = LegacyChoiceTranslator(self._repo)
+            if translator.remote_tts_config(name, voice) is None:
+                asked = AIChoice(name, voice if name == "piper" else "")
+                provider = translator.tts(asked).provider
+        fixed = str(config.get("fixed_voice", "") or "")
+        return SoundSource(
+            provider,
+            (model if has_models else "") or str(config.get("model", "") or ""),
+            fixed or str(config.get("voice", "") or ""),
+            one_voice=bool(fixed),
+        )
 
     def _legacy_tts_config(self, name: str, voice: str = "") -> dict[str, Any]:
         """``piper``/``kokoro``/``viettts`` → the local endpoint's 0.6 model (D2, §5.4).
@@ -506,6 +542,14 @@ class ProviderConfigs:
             mode_key="stt_mode",
             no_model_marker=True,
         )
+
+    def llm_provider_id(self, provider: str = "") -> str:
+        """The configured id ``provider`` (empty: the active one) resolves to: an endpoint's own
+        ``custom:<label>``, also when the retired slot or a former label names it."""
+        settings = self.llm_settings
+        if settings is None:
+            return provider
+        return str(settings.canonical_provider(provider or settings.provider))
 
     def active_llm_name(self) -> str:
         """The configured active LLM provider name (empty when there are no settings)."""

@@ -6,6 +6,8 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.intelligence.providers import ProviderError, ProviderHub
+from omnia.core.intelligence.providers.hub import ProviderConfigs
+from omnia.core.intelligence.providers.hub.views.accounts import sound_row
 from omnia.core.intelligence.providers.presets import AIChoice
 from tests.conftest import FakeHttpClient
 
@@ -244,6 +246,39 @@ class TestTheTranslatedProviderSpeaks:
         inner.synthesize("hello")
 
         assert sent[0].voice == "af_heart"
+
+
+class TestTheUsageOfADeletedEngine:
+    """Counted under the endpoint, the model and the voice that speak for it now."""
+
+    @pytest.mark.parametrize(
+        ("engine", "voice", "model", "heard"),
+        [
+            ("kokoro", "af_heart", "kokoro-82m", "af_heart"),
+            (
+                "piper",
+                "vi_VN-vais1000-medium",
+                "piper-vi_VN-vais1000-medium",
+                "default",
+            ),
+        ],
+    )
+    def test_the_recorded_row_is_the_one_the_table_lists(
+        self, repo, engine, voice, model, heard
+    ):
+        source = _hub(repo).tts(provider=engine, voice=voice)._source
+        row = sound_row(ProviderConfigs(repo), engine, "", voice)
+
+        assert (source.provider, source.model) == (_LOCAL, model)
+        assert source.spoken(voice) == heard
+        assert (row["provider"], row["model"], row["voice"]) == (_LOCAL, model, heard)
+
+    def test_a_server_of_the_learner_s_own_keeps_the_engine_s_name(self, repo):
+        repo.update_section("tts", {"kokoro": {"base_url": "http://127.0.0.1:9/v1"}})
+
+        row = sound_row(ProviderConfigs(repo), "kokoro", "", "af_heart")
+
+        assert (row["provider"], row["model"]) == ("kokoro", "kokoro")
 
 
 class TestSentenceVectors:
