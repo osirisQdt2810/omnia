@@ -14,7 +14,13 @@ import pytest
 
 from omnia.plugins.general.word_lookup.server import LookupService
 
-_ALL_ON = {"lookup": True, "add_note": True, "regenerate": True, "fix_phrase": True}
+_ALL_ON = {
+    "lookup": True,
+    "add_note": True,
+    "regenerate": True,
+    "fix_phrase": True,
+    "translate": True,
+}
 
 
 def _free_port() -> int:
@@ -71,8 +77,11 @@ class TestTheFeaturesRoute:
 
         assert asked == [""]
 
-    def test_without_anything_wired_every_button_is_on(self, serve):
-        assert _get(serve(), "/features?client=desktop_clipper") == (200, _ALL_ON)
+    def test_without_anything_wired_every_button_it_can_answer_is_on(self, serve):
+        assert _get(serve(), "/features?client=desktop_clipper") == (
+            200,
+            {**_ALL_ON, "translate": False},
+        )
 
     def test_a_failure_is_a_500_not_a_dialog(self, serve):
         def broken(_client: str) -> dict[str, bool]:

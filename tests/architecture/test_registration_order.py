@@ -46,6 +46,7 @@ PINNED_FEATURES = [
     "phrase_check",
     "sample_library",
     "smart_notes",
+    "translate",
     "voice_answer",
     "word_lookup",
     "word_sound",

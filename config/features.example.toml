@@ -205,6 +205,11 @@ smart_notes_tool = false
 # "corrected" or "marked" (the changes marked); "when_filled" is "skip" or "overwrite".
 rules = []
 
+# Translate — a selection a clipper sent, in the language set in that clipper.
+[translate]
+# What every translation should follow ("use southern Vietnamese words"). Empty: nothing.
+instructions = ""
+
 # Cultivation — your English (CEFR) level, named as cultivation realms (Omnia settings → Cultivation → Open).
 # The level follows the score both ways. Every deck counts; word fields and card types are detected.
 # Tags marked [HEURISTIC] are judgement calls to calibrate.

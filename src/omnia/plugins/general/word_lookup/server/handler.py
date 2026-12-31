@@ -1,6 +1,6 @@
 """The loopback service's HTTP surface: routes, guards and replies (:class:`LookupRequestHandler`).
 
-A write (``POST /generate``, ``/check``, ``/check/save``) is refused whenever a web page started
+A ``POST`` (``/generate``, ``/check``, ``/check/save``, ``/translate``) is refused whenever a web page started
 it (:func:`is_page_origin`), and every body is drained and size-checked before anything is
 decided. The module docstring of :mod:`~omnia.plugins.general.word_lookup.server` says why.
 """
@@ -19,6 +19,8 @@ from omnia.plugins.general.word_lookup.server.errors import (
     PhraseCheckUnavailableError,
     RegenerationDisabledError,
     RegenerationUnavailableError,
+    TranslateFailedError,
+    TranslateUnavailableError,
 )
 
 if TYPE_CHECKING:
@@ -44,6 +46,9 @@ _CHECK_PATH = "/check"
 #: this writes to the collection and spends nothing.
 _SAVE_PATH = "/check/save"
 
+#: Translates a selection: a paragraph, and LLM credits, like ``/check``.
+_TRANSLATE_PATH = "/translate"
+
 #: The most a clipper may ask to have corrected in one request.
 #:
 #: The HTTP contract, checked here so that too much text is a 400 — the request being wrong —
@@ -52,6 +57,10 @@ _SAVE_PATH = "/check/save"
 #: guard for direct callers; this one is what a clipper is held to, and the two are allowed to
 #: differ (the stricter always wins, and that is the whole interaction between them).
 MAX_PHRASE_CHARS = 2000
+
+#: The most a clipper may ask to have translated in one request, a 400 past it for the same
+#: reason as :data:`MAX_PHRASE_CHARS`. Translate keeps its own guard for direct callers.
+MAX_TRANSLATE_CHARS = 5000
 
 # The one non-empty Origin the write path accepts. By SCHEME, never by extension id: the id
 # differs between an unpacked dev load and a Web Store install.
@@ -187,22 +196,22 @@ class LookupRequestHandler(BaseHTTPRequestHandler):
         try:
             self._serve_generate()
         except Exception:
-            # One handler serves /generate AND /check, so this says neither word: a
+            # One handler serves every POST route, so this says neither word: a
             # clipper surfacing "generate failed" over a correction is telling the user
             # about a feature they did not use.
             logger.exception("word_lookup: a POST failed")
             self._respond(500, {"error": "the request failed"})
 
     def _serve_generate(self) -> None:
-        """Answer a POST: regenerate a note's fields, or check a phrase.
+        """Answer a POST: regenerate a note's fields, check a phrase, or translate a selection.
 
-        One handler for both because everything up to the last step is identical — the
+        One handler for all because everything up to the last step is identical — the
         same body limit, the same drain-before-deciding, the same refusal for anything a
         web page started. Splitting it would mean two copies of the guards, and a guard
         that exists twice is one that will eventually differ.
         """
         route = urlparse(self.path).path.rstrip("/")
-        if route not in (_GENERATE_PATH, _CHECK_PATH, _SAVE_PATH):
+        if route not in (_GENERATE_PATH, _CHECK_PATH, _SAVE_PATH, _TRANSLATE_PATH):
             self._respond(404, {"error": "unknown endpoint"})
             return
         try:
@@ -220,7 +229,7 @@ class LookupRequestHandler(BaseHTTPRequestHandler):
         if is_page_origin(self.headers.get("Origin")):
             # A page's fetch, not a clipper's. See the module docstring: no-cors still
             # performs the side effect, and this side effect costs money.
-            # Named for BOTH routes rather than reworded for the newer one: /generate
+            # Named for EVERY route rather than reworded for the newest one: /generate
             # rewrites notes as well as spending credits, and a message that mentioned
             # only the money would be a quiet downgrade of what it says about writes.
             self._respond(
@@ -237,6 +246,9 @@ class LookupRequestHandler(BaseHTTPRequestHandler):
             return
         if route == _SAVE_PATH:
             self._serve_save(raw)
+            return
+        if route == _TRANSLATE_PATH:
+            self._serve_translate(raw)
             return
         try:
             payload = self._parse_generate(raw)
@@ -329,6 +341,43 @@ class LookupRequestHandler(BaseHTTPRequestHandler):
         except Exception:
             logger.exception("word_lookup: checking a phrase failed")
             self._respond(500, {"error": "the check failed"})
+        else:
+            self._respond(200, result)
+
+    def _serve_translate(self, raw: bytes) -> None:
+        """Answer ``POST /translate``: a selection in another language, through Translate."""
+        try:
+            body = _json_object(raw)
+        except _BadRequestError as exc:
+            self._respond(400, {"error": str(exc)})
+            return
+        text = str(body.get("text") or "").strip()
+        if not text:
+            self._respond(400, {"error": "there is nothing to translate"})
+            return
+        if len(text) > MAX_TRANSLATE_CHARS:
+            self._respond(
+                400,
+                {
+                    "error": (
+                        f"That is too long to translate at once — {len(text):,} "
+                        f"characters, and the limit is {MAX_TRANSLATE_CHARS:,}. "
+                        f"Select a shorter part."
+                    )
+                },
+            )
+            return
+        try:
+            result = self.service.translate(
+                text, str(body.get("target") or "").strip(), bool(body.get("refresh"))
+            )
+        except TranslateUnavailableError as exc:
+            self._respond(503, {"error": str(exc)})
+        except TranslateFailedError as exc:
+            self._respond(502, {"error": str(exc)})
+        except Exception:
+            logger.exception("word_lookup: translating a selection failed")
+            self._respond(500, {"error": "the translation failed"})
         else:
             self._respond(200, result)
 

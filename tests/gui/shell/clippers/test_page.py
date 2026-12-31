@@ -165,7 +165,7 @@ class TestItsOps:
 
 
 class TestTheSwitches:
-    """Each clipper's four switches, stored per clipper in Word Lookup's section."""
+    """Each clipper's five switches, stored per clipper in Word Lookup's section."""
 
     def test_every_switch_is_on_for_a_clipper_never_set(self, page):
         web = _clipper(page.payload(), WEB_CLIPPER)
@@ -175,7 +175,18 @@ class TestTheSwitches:
             "add_note": True,
             "regenerate": True,
             "fix_phrase": True,
+            "translate": True,
         }
+
+    def test_the_translate_switch_is_stored_and_its_feature_can_be_opened(self, page):
+        answer = page.ops()["set_switch"](
+            {"key": DESKTOP_CLIPPER, "name": "translate", "on": False}
+        )
+        page.ops()["open_feature"]({"id": "translate"})
+
+        assert answer["saved"] is True
+        assert page.repo.section["features"] == {DESKTOP_CLIPPER: {"translate": False}}
+        assert page.opened == [("translate", "")]
 
     def test_a_switch_is_one_clippers_own(self, page):
         answer = page.ops()["set_switch"](

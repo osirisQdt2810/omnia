@@ -21,7 +21,13 @@ from omnia.plugins.general.word_lookup.config import (
     store_features,
 )
 
-_ALL_ON = {"lookup": True, "add_note": True, "regenerate": True, "fix_phrase": True}
+_ALL_ON = {
+    "lookup": True,
+    "add_note": True,
+    "regenerate": True,
+    "fix_phrase": True,
+    "translate": True,
+}
 
 
 class TestWhatAClipperIsServed:
@@ -98,7 +104,21 @@ def _facility(section: dict[str, Any]) -> WordLookupFacility:
 
 
 class TestTheFacility:
-    def test_it_serves_a_clippers_switches(self):
+    @pytest.fixture
+    def translate_on(self):
+        services.provide("translate.translate", lambda text, target, refresh: {})
+        yield
+        services.revoke("translate.translate")
+
+    def test_the_translate_button_needs_the_feature_on(self, translate_on):
+        facility = _facility({"features": {DESKTOP_CLIPPER: {"translate": False}}})
+
+        assert facility.features(WEB_CLIPPER)["translate"] is True
+        assert facility.features(DESKTOP_CLIPPER)["translate"] is False
+        services.revoke("translate.translate")
+        assert facility.features(WEB_CLIPPER) == {**_ALL_ON, "translate": False}
+
+    def test_it_serves_a_clippers_switches(self, translate_on):
         facility = _facility({"features": {DESKTOP_CLIPPER: {"lookup": False}}})
 
         assert facility.features(DESKTOP_CLIPPER) == {

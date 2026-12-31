@@ -47,6 +47,7 @@ from omnia.plugins.general.word_lookup.sources import (
     CollectionReader,
     PhraseCheckBridge,
     RegenerationGateway,
+    TranslateBridge,
 )
 
 logger = get_logger("word_lookup")
@@ -80,6 +81,7 @@ class WordLookupFacility(SectionFacility):
         self._service: Optional[LookupService] = None
         self._reader = CollectionReader(self._settings, lambda: self._service)
         self._phrases = PhraseCheckBridge(lambda: self._service)
+        self._translations = TranslateBridge()
 
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
@@ -121,6 +123,7 @@ class WordLookupFacility(SectionFacility):
             generate=self.generate,
             check=self.check_phrase,
             save=self.save_phrase,
+            translate=self._translations.translate,
             features=self.features,
             port=port,
             run_on_main=anki_compat.run_on_main,
@@ -191,9 +194,13 @@ class WordLookupFacility(SectionFacility):
     def features(self, client: str) -> dict[str, bool]:
         """Which of its buttons ``client`` shows (``GET /features``), from its own switches.
 
-        Read on the HTTP worker thread: only the settings are read, never the collection.
+        Translate is served on only while the feature runs too: unlike the older buttons, a
+        clipper never shows one that could only answer "switched off". Read on the HTTP worker
+        thread: only the settings are read, never the collection.
         """
-        return self._settings().features_for(client).served()
+        served = self._settings().features_for(client).served()
+        served["translate"] = served["translate"] and self._translations.available
+        return served
 
     def save_phrase(self, text: str, mode: str, client: str = "") -> dict[str, Any]:
         """Save a checked phrase as a note, through phrase_check, where ``client`` saves them.

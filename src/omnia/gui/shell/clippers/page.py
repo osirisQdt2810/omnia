@@ -1,9 +1,10 @@
 """The Clippers page, drawn in its pane of the settings window (:class:`ClippersPage`).
 
 Everything that belongs to the clippers, in one place: installing each one, the connection
-service they reach Anki through (Word Lookup's), and a panel per clipper with its four feature
+service they reach Anki through (Word Lookup's), and a panel per clipper with its five feature
 switches — which buttons it shows — each with what it needs under it: what it looks up, the
-Smart Notes toggle for the notes it adds, and where a phrase it fixes is saved. It reads and
+Smart Notes toggle for the notes it adds, where a phrase it fixes is saved, and whether Translate
+runs. It reads and
 writes three components' settings — Word Lookup's profiles, switches and port, Smart Notes'
 clipper toggles, Phrase Check's save settings as the fallback — which only the GUI layer may
 know together; none of them imports another. Only loaded inside Anki.
@@ -22,6 +23,7 @@ from omnia.gui.shell.clippers.installs import ClipperInstalls
 from omnia.gui.shell.clippers.payload import (
     PHRASE_CHECK,
     SMART_NOTES,
+    TRANSLATE,
     ClippersPayload,
 )
 from omnia.gui.shell.clippers.service import ConnectionService
@@ -39,7 +41,7 @@ from omnia.plugins.intelligence.smart_notes.generation.records import SmartNotes
 logger = get_logger("clippers")
 
 #: The features a clipper's panel links to, by component id: its pane is opened.
-_LINKED = (SMART_NOTES, PHRASE_CHECK)
+_LINKED = (SMART_NOTES, PHRASE_CHECK, TRANSLATE)
 
 
 def collection_names() -> dict[str, list[str]]:

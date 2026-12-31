@@ -67,7 +67,7 @@
 .cl-state[data-tone="warn"] { color: var(--warn); }
 .cl-state[data-tone="warn"]::before { background: var(--warn); }
 
-/* -- a clipper's four switches, each with what it needs indented under it ------------------ */
+/* -- a clipper's five switches, each with what it needs indented under it ------------------ */
 .cl-switches {
   list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--hairline);
   display: flex; flex-direction: column; gap: 12px;

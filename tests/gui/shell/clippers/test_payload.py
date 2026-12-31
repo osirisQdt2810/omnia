@@ -20,6 +20,7 @@ _SWITCHES = {
             "add_note": False,
             "regenerate": False,
             "fix_phrase": True,
+            "translate": True,
         },
         "save": {"deck": "Web::Fixes", "note_type": "Omnia Phrase Check"},
     }
@@ -104,12 +105,14 @@ class TestWhatEachCanUse:
         )
 
         payload = _payload(
-            smart_notes=settings, running={"smart_notes": True, "phrase_check": False}
+            smart_notes=settings,
+            running={"smart_notes": True, "phrase_check": False, "translate": True},
         )
 
         assert payload["running"] == {
             "smart_notes": True,
             "phrase_check": False,
+            "translate": True,
             "smart_notes_regenerate": False,
         }
         assert payload["discard"] is False

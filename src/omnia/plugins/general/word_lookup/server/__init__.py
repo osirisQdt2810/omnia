@@ -75,9 +75,12 @@ from omnia.plugins.general.word_lookup.server.errors import (
     PhraseCheckUnavailableError,
     RegenerationDisabledError,
     RegenerationUnavailableError,
+    TranslateFailedError,
+    TranslateUnavailableError,
 )
 from omnia.plugins.general.word_lookup.server.handler import (
     MAX_PHRASE_CHARS,
+    MAX_TRANSLATE_CHARS,
     LookupRequestHandler,
     is_page_origin,
 )
@@ -92,6 +95,7 @@ from omnia.plugins.general.word_lookup.server.port_control import (
 
 __all__ = [
     "MAX_PHRASE_CHARS",
+    "MAX_TRANSLATE_CHARS",
     "PORT_CAPABILITY",
     "CheckFailedError",
     "LookupPayloads",
@@ -101,5 +105,7 @@ __all__ = [
     "PortControl",
     "RegenerationDisabledError",
     "RegenerationUnavailableError",
+    "TranslateFailedError",
+    "TranslateUnavailableError",
     "is_page_origin",
 ]

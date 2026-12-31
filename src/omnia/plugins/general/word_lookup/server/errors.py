@@ -16,6 +16,14 @@ class CheckFailedError(RuntimeError):
     """A phrase that could not be corrected, carrying the reason as a user-facing sentence."""
 
 
+class TranslateUnavailableError(RuntimeError):
+    """Translate is not running, so a selection cannot be translated: a feature to switch on."""
+
+
+class TranslateFailedError(RuntimeError):
+    """A selection that could not be translated, carrying the reason as a user-facing sentence."""
+
+
 class RegenerationUnavailableError(RuntimeError):
     """Nothing can regenerate right now — smart_notes is off, or this build has no seam.
 
