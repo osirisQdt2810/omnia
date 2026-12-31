@@ -1110,6 +1110,25 @@ class TestTheFamilyAndPhraseTables:
             ["Adjective: evocative (ɪˈvɑkətɪv (gợi cảm"],  # unclosed: a plain row
         ]
 
+    def test_a_sound_in_plain_letters_is_not_taken_for_the_meaning(
+        self, run_in_page, cards
+    ):
+        table = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            'out.push(rows(".famSide .famTable"));',
+            **{
+                "Word (family)": "<ul><li>Noun: creek (krik) (con lạch; suối)</li>"
+                "<li>Verb: map (vẽ bản đồ)</li></ul>"
+            },
+        )
+
+        assert table == [
+            ["noun", "creek/krik/", "con lạch; suối"],
+            ["verb", "map", "vẽ bản đồ"],
+        ]
+
     def test_a_run_of_one_label_shares_one_pill(self, run_in_page, cards):
         spans = self._run(
             run_in_page,

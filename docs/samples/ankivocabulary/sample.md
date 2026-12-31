@@ -15,7 +15,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.17.0",
+  "version": "1.17.1",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -141,6 +141,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.17.1",
+      "en": [
+        "Fixed: in the word family table, a word whose sound has only plain letters (creek, /krik/) showed that sound in place of its meaning."
+      ],
+      "vi": [
+        "Đã sửa: trong bảng họ từ, một từ có phiên âm chỉ gồm chữ thường (creek, /krik/) hiện phiên âm đó thay cho nghĩa."
+      ]
+    },
     {
       "version": "1.17.0",
       "en": [
@@ -1425,6 +1434,7 @@
             if (j >= text.length) return null;
             var group = clean(text.slice(i + 1, j));
             if (!ipa && IPA.test(group)) ipa = group.replace(/^\/|\/$/g, ""); else if (!vi) vi = group;
+            else if (!ipa && /^[a-z]+$/.test(vi)) { ipa = vi; vi = group; }   /* "(krik) (con lạch)": a sound written in plain letters */
             i = j + 1;
         }
         return { word: word, ipa: ipa, vi: vi };
@@ -2551,6 +2561,7 @@
             if (j >= text.length) return null;
             var group = clean(text.slice(i + 1, j));
             if (!ipa && IPA.test(group)) ipa = group.replace(/^\/|\/$/g, ""); else if (!vi) vi = group;
+            else if (!ipa && /^[a-z]+$/.test(vi)) { ipa = vi; vi = group; }   /* "(krik) (con lạch)": a sound written in plain letters */
             i = j + 1;
         }
         return { word: word, ipa: ipa, vi: vi };
