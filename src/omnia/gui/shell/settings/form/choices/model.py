@@ -27,8 +27,15 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 logger = get_logger()
 
-#: Where ``default_models`` keeps each kind's default: Text-to-speech is its "sound".
-_DEFAULT_KEYS = {"text": "text", "image": "image", "stt": "stt", "tts": "sound"}
+#: Where ``default_models`` keeps each kind's default: Text-to-speech is its "sound", and
+#: translation follows the default text model (ADR-176).
+_DEFAULT_KEYS = {
+    "text": "text",
+    "image": "image",
+    "stt": "stt",
+    "tts": "sound",
+    "translate": "text",
+}
 
 
 @dataclass(frozen=True)
@@ -38,7 +45,7 @@ class ModelChoices:
     Attributes:
         endpoints: The user's own endpoint ids (``custom:<label>``), offered as Remote.
         defaults: Omnia's default per kind (``text``, ``image``, ``stt``, ``tts``,
-            ``embeddings``, ``vad``) as ``{provider, model}``, said beside the "Omnia's default" choice.
+            ``embeddings``, ``translate``, ``vad``) as ``{provider, model}``, said beside the "Omnia's default" choice.
         served: Each endpoint's model per kind (its card's), listed under it.
         offer: Which shipped providers can be used here (``ProviderOffer``); None offers all.
     """
@@ -202,17 +209,19 @@ def _configured_default(
 
 def _curated(kind: str) -> Any:
     """The models Omnia knows a shipped remote provider has for ``kind``: the curated text and
-    image models, a cloud speech service's models; None: the class's own.
+    image models (translation offers the text ones), a cloud speech service's models; None:
+    the class's own.
     """
     if kind == "stt":
         from omnia.core.intelligence.providers.stt import CLOUD_STT_MODELS
 
         return lambda provider: CLOUD_STT_MODELS.get(provider, ())
-    if kind not in ("text", "image"):
+    if kind not in ("text", "image", "translate"):
         return None
     from omnia.core.intelligence.providers.hub.views.catalog import models_for
 
-    return lambda provider: models_for(provider, kind)
+    listed = "text" if kind == "translate" else kind
+    return lambda provider: models_for(provider, listed)
 
 
 def _registry(kind: str) -> Mapping[str, Any]:
@@ -220,6 +229,7 @@ def _registry(kind: str) -> Mapping[str, Any]:
     and sounds (only the user's endpoints have them, ADR-071, ADR-101), the language models that
     make images for ``image``, else every language model. A voice-activity model (``vad``) and
     a scoring model (``score``, omnia-infer 1.3) are an endpoint's only too (ADR-109).
+    Translation (``translate``) has the language models and the translation services (ADR-176).
     """
     if kind in ("embeddings", "phonemes", "vad", "score"):
         return {}
@@ -244,4 +254,8 @@ def _registry(kind: str) -> Mapping[str, Any]:
             for name in providers_for(KIND_IMAGE)
             if name in LLM_REGISTRY
         }
+    if kind == "translate":
+        from omnia.core.intelligence.providers.translate import TRANSLATION_REGISTRY
+
+        return {**LLM_REGISTRY, **TRANSLATION_REGISTRY}
     return LLM_REGISTRY

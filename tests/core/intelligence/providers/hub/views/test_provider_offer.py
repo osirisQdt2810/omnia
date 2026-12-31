@@ -6,6 +6,10 @@ from omnia.core.components.config.models import LLMSettings, STTSettings, TTSSet
 from omnia.core.intelligence.providers.hub.views import ProviderOffer
 from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
 from omnia.core.intelligence.providers.stt import STT_REGISTRY
+from omnia.core.intelligence.providers.translate import (
+    TRANSLATION_REGISTRY,
+    TranslationProvider,
+)
 from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
 
 
@@ -23,6 +27,21 @@ class TestAFreshProfile:
 
         assert offered == {"gemini", "gemini_vertex", "openrouter"}
 
+    def test_translation_offers_what_text_does_and_every_translation_service(
+        self, monkeypatch
+    ):
+        class _Service(TranslationProvider):
+            def translate(self, text, target, source="", *, instructions=""):
+                raise NotImplementedError
+
+        assert set(_offer().registry("translate", LLM_REGISTRY)) == set(
+            _offer().registry("text", LLM_REGISTRY)
+        )
+        monkeypatch.setitem(TRANSLATION_REGISTRY._classes, "deep_words", _Service)
+        assert list(_offer().registry("translate", TRANSLATION_REGISTRY)) == [
+            "deep_words"
+        ]
+
     def test_speech_recognition_offers_nothing_until_a_key_is_set(self):
         # Every speech-to-text engine moved into omnia-infer (ADR-071) or needs a cloud key
         # (D5): nothing is offered until the learner sets one, or adds an endpoint.
@@ -36,7 +55,7 @@ class TestAFreshProfile:
     def test_an_endpoint_is_always_offered(self):
         offer = _offer()
 
-        for kind in ("text", "image", "stt", "tts"):
+        for kind in ("text", "image", "stt", "tts", "translate"):
             assert offer.offers(kind, "custom:gpu")
 
 

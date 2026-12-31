@@ -1,4 +1,4 @@
-"""Provider layer: LLM + TTS + STT abstractions and a small hub that builds them from config.
+"""Provider layer: LLM, TTS, STT and translation, and a small hub that builds them from config.
 
 Features depend on the :class:`~omnia.core.intelligence.providers.llm.LLMProvider` /
 :class:`~omnia.core.intelligence.providers.tts.TTSProvider` / :class:`~omnia.core.intelligence.providers.stt.STTProvider`
@@ -9,8 +9,8 @@ the ``PluginContext``.
   the usage stores and recorders (``hub.usage``); the provider data shaped for the settings
   pages (``hub.views``: the catalog, the accounts);
 * :mod:`.base`, :mod:`.registry`, :mod:`.errors` — what every provider kind shares (ADR-014);
-* :mod:`.llm`, :mod:`.tts`, :mod:`.stt` — one package per provider kind; :mod:`.infer` — the
-  omnia-infer client every kind of it talks through;
+* :mod:`.llm`, :mod:`.tts`, :mod:`.stt`, :mod:`.translate` — one package per provider kind;
+  :mod:`.infer` — the omnia-infer client every kind of it talks through;
 * :mod:`.endpoints` — talking to an endpoint: its model list, its mode, a local runtime woken
   before each call;
 * :mod:`.openai_family`, :mod:`.token_source` — the OpenAI-family base URLs, and the Vertex
@@ -47,6 +47,7 @@ from omnia.core.intelligence.providers.llm import (
     create_llm_provider,
 )
 from omnia.core.intelligence.providers.stt import STTProvider
+from omnia.core.intelligence.providers.translate import TranslationProvider
 from omnia.core.intelligence.providers.tts import (
     TTSProvider,
     available_keyless_tts_providers,
@@ -62,6 +63,7 @@ __all__ = [
     "ProviderHub",
     "STTProvider",
     "TTSProvider",
+    "TranslationProvider",
     "available_keyless_llm_providers",
     "available_keyless_tts_providers",
     "available_llm_providers",

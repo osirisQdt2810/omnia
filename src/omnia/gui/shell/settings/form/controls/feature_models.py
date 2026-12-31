@@ -63,6 +63,7 @@ KIND_LABELS = {
     "tts": Text("Sound", "Âm thanh"),
     "stt": Text("Speech", "Giọng nói"),
     "embeddings": Text("Sentence embedding", "Nhúng câu (sentence embedding)"),
+    "translate": Text("Translation", "Dịch"),
 }
 
 #: The control a model row of a settings form is drawn with (``gui/shell/settings/web/05-form.js``):
@@ -79,6 +80,7 @@ ROW_LABELS = {
     "embeddings": Text(
         "Sentence embedding model", "Model nhúng câu (sentence embedding)"
     ),
+    "translate": Text("Translation model", "Model dịch"),
 }
 #: What a model row is, the first section of its ⓘ (what the feature does with it follows).
 ROW_WHAT = Text(

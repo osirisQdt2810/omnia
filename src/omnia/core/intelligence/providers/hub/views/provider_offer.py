@@ -50,7 +50,8 @@ class ProviderOffer:
         self._stt = stt
 
     def offers(self, kind: str, name: str, cls: Any = None) -> bool:
-        """Whether a ``kind`` picker (``text``, ``image``, ``tts``/``sound``, ``stt``) lists ``name``.
+        """Whether a ``kind`` picker (``text``, ``image``, ``tts``/``sound``, ``stt``,
+        ``translate``) lists ``name``.
 
         ``cls`` is the provider's registered class, when the caller has it: one that needs no
         key is always offered.
@@ -59,12 +60,15 @@ class ProviderOffer:
             LEGACY_ENDPOINT_PROVIDER,
             custom_provider_label,
         )
+        from omnia.core.intelligence.providers.translate import TRANSLATION_REGISTRY
 
         if custom_provider_label(name):
             return True
         if cls is not None and not getattr(cls, "requires_api", True):
             return True
-        if kind in ("text", "image"):
+        if kind == "translate" and name in TRANSLATION_REGISTRY:
+            return True  # a translation service, not a language model (ADR-176)
+        if kind in ("text", "image", "translate"):
             if name == LEGACY_ENDPOINT_PROVIDER:
                 return (
                     False  # retired: a server of your own is a named endpoint (ADR-022)

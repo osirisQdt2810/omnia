@@ -133,6 +133,11 @@ class CatalogModel:
         return "score" in self.capabilities
 
     @property
+    def translates(self) -> bool:
+        """Whether the server says it is made for translation (``translate``, ADR-176)."""
+        return "translate" in self.capabilities
+
+    @property
     def size_mib(self) -> int:
         """The size its mark says: what it holds once installed, else what it downloads."""
         return (self.installed_mib or self.weights_mib) if self.installed else 0

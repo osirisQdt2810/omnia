@@ -176,6 +176,18 @@ class TestAutoDetectIsAVoice:
         assert written["f"]["tts"] == {"provider": "edge_tts", "model": ""}
 
 
+class TestTheTranslationKind:
+    """``translate`` (ADR-176, additive under ADR-010): kept by a build that does not know it."""
+
+    def test_a_feature_can_declare_it_and_its_choice_round_trips(self):
+        need = AINeed("translate", Text("Translates.", "Dịch."), after="instructions")
+        choice = AIChoice("custom:gpu", "hy-mt1.5-7b", "gpu")
+
+        raw = AIPresetBook({}).with_choice("translate", need.kind, choice)
+
+        assert AIPresetBook(raw).preset("translate").choice("translate") == choice
+
+
 class TestTheSentenceEmbeddingKind:
     """``embeddings`` (ADR-034, additive under ADR-010): a kind like any other."""
 

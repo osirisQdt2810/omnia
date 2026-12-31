@@ -682,6 +682,56 @@ class TestThisComputersRuntime:
         assert "press Restart" in str(found.error)
 
 
+class TestTranslationModels:
+    """The ``translate`` kind lists the text models, those made for translation first."""
+
+    def test_a_plain_listing_puts_a_known_family_first(self):
+        listing = {
+            "data": [{"id": "qwen3"}, {"id": "whisper-1"}, {"id": "hy-mt1.5-7b"}]
+        }
+
+        found = _lister(_Http({"/v1/models": listing})).fetch("custom:gpu", "translate")
+
+        assert [value for value, _ in found.models] == ["hy-mt1.5-7b", "qwen3"]
+
+    def test_a_server_that_says_which_translate_is_believed(self):
+        listing = {
+            "data": [
+                {"id": "qwen", "kind": "text"},
+                {"id": "small-words", "kind": "translate"},
+            ]
+        }
+        http = _Http({"/v1/models": listing})
+
+        found = _lister(http).fetch("custom:gpu", "translate")
+
+        assert [value for value, _ in found.models] == ["small-words", "qwen"]
+        assert [v for v, _ in _lister(http).fetch("custom:gpu", "text").models] == [
+            "qwen"
+        ]
+
+    def test_an_omnia_infers_catalog_puts_them_first_and_says_so(self):
+        said = _prepared("small-words", "text", cpu=samples.mode(**_INSTALLED))
+        said["capabilities"] = ["translate"]
+        models = [
+            _prepared(
+                "qwen3", "text", cpu=samples.mode(**_INSTALLED, recommended=True)
+            ),
+            said,
+            _prepared("translategemma-4b", "text", cpu=samples.mode(**_INSTALLED)),
+        ]
+
+        found = _lister(_Http(_catalog(models))).fetch("custom:gpu", "translate")
+
+        assert [value for value, _ in found.models] == [
+            "small-words",
+            "translategemma-4b",
+            "qwen3",
+        ]
+        assert "made for translation" in found.models[0][1]
+        assert "made for translation" not in found.models[2][1]
+
+
 class TestSoundsModels:
     """A sounds model (``capabilities`` names ``phonemes``, omnia-infer 1.2) is listed under the
     ``phonemes`` kind only; ``stt`` keeps the word models (ADR-101)."""

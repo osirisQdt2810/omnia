@@ -10,8 +10,9 @@ from omnia.core.intelligence.providers.errors import ProviderError
 #: The kinds a listed model can be for. A model with no ``kind`` is a text model: that is what
 #: every stock OpenAI-compatible server (vLLM, Ollama, LM Studio, llama.cpp) lists, and none of
 #: them says so. ``stt``: a speech-recognition model (omnia-infer's Whisper), for the speech
-#: picker rather than the text one; ``tts``: a voice model, for the voice picker.
-MODEL_KINDS = ("text", "image", "stt", "tts")
+#: picker rather than the text one; ``tts``: a voice model, for the voice picker; ``translate``: a
+#: model made only for translation.
+MODEL_KINDS = ("text", "image", "stt", "tts", "translate")
 
 
 @dataclass(frozen=True)

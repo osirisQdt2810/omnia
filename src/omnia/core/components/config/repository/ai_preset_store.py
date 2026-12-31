@@ -129,4 +129,9 @@ class AIPresetStore:
     def _active_providers(self) -> dict[str, str]:
         """Omnia's default provider per AI kind on this machine."""
         llm = str(self._config().llm.provider)
-        return {"text": llm, "image": llm, "stt": str(self._config().stt.provider)}
+        return {
+            "text": llm,
+            "image": llm,
+            "translate": llm,
+            "stt": str(self._config().stt.provider),
+        }
