@@ -402,7 +402,9 @@ All three are under **Listening**, just above **How recording starts**.
   - *Wait for the switch*: after each answer, the next audio (the verdict, the card's own audio,
     the items said aloud) waits on its own until the headset is back in full quality, and plays
     the moment it is: there is nothing to set. When the headset did not switch, nothing waits, so
-    it costs nothing to leave it on. It suits reviewing away from the computer, where its own
+    it costs nothing to leave it on. While you review, the headset is also kept awake with a silent
+    sound, so a card's audio starts at once after a quiet card; the microphone stays closed, and
+    the silent sound rests after two minutes without a new card. It suits reviewing away from the computer, where its own
     microphone cannot hear you.
   - *Keep the mic open*: the microphone stays open from the first card until you leave the review,
     so the headset never switches between answers, and everything sounds like a phone call

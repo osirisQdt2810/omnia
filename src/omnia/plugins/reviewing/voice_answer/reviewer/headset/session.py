@@ -11,7 +11,9 @@ computer's, ``listening.input_fields``) picks what is done:
   (:class:`~omnia.core.intelligence.speech.audio.headset.AudioSettle`): Anki's next clips start
   after a silence cut at that moment, whoever plays them (the verdict, the side's own sounds,
   the items said aloud), and the template's own HTML5 audio is held by the page's media watcher
-  until then. No switch seen, no wait.
+  until then. No switch seen, no wait. Between two takes the headset is kept playing, a sound
+  without a sound in the page (:class:`~.quiet_sound.QuietSound`): one that stopped as the back
+  showed took four seconds to play its audio.
 * **Keep the mic open**: one input stream, opened as the session's first card shows and kept
   open (its sound dropped) until the session ends, so the headset stays in its call profile and
   never switches between takes. The first card's audio waits through that one switch the same
@@ -44,6 +46,7 @@ from omnia.plugins.reviewing.voice_answer.listening.input_fields import (
     HEADSET_KEEP_OPEN,
     HEADSET_WAIT,
 )
+from omnia.plugins.reviewing.voice_answer.reviewer.headset.quiet_sound import QuietSound
 
 logger = get_logger("voice_answer")
 
@@ -177,14 +180,22 @@ class HeadsetSession:
             self._settle.mic_closed()
 
     def page_js(self, _card: Any) -> str:
-        """A side's script: the template's own audio held while the headset switches."""
+        """A side's script: the headset kept playing, and the template's own audio held while
+        it switches."""
         script = self._settle.page_hold() if self._settle is not None else ""
         self._page_held = self._page_held or bool(script)
-        return script
+        return "\n".join(filter(None, (self._quiet_js(), script)))
+
+    def _quiet_js(self) -> str:
+        """What keeps the headset playing (``""``: the microphone kept open does)."""
+        waits = self._mode == HEADSET_WAIT and self.headset
+        return QuietSound.start() if waits else ""
 
     def end(self, *_args: Any) -> None:
         """The session is over: the kept stream closes, nothing more is held, and what the
         page still holds is dropped. Safe when none runs."""
+        if self._quiet_js():
+            self._run_js(QuietSound.stop())
         self._running = False
         self.headset = ""
         self._reopens = 0
@@ -218,6 +229,8 @@ class HeadsetSession:
             self._web.add_dynamic(
                 PAGE_OWNER, on_question=self.page_js, on_answer=self.page_js
             )
+        if quiet := self._quiet_js():
+            self._run_js(quiet)  # from the first side: its own script has run by now
         self._keep()
 
     def _keep(self) -> None:

@@ -1,5 +1,11 @@
 # What's new in Omnia
 
+## Unreleased
+
+- **Fixed: with a Bluetooth headset, a card's audio could start four seconds late.** After a quiet card, a Mac let the headset
+  stop just as the next audio began. With **Bluetooth headset** on *Wait for the switch*, Voice Answer now keeps it awake while
+  you review, with the microphone closed and the sound at full quality.
+
 ## New in 0.9.3
 
 - **Several settings for one note type, each with a name.** Every row under **Note types / cards** has a new **List** icon: keep as

@@ -398,7 +398,9 @@ Cả ba nằm trong **Nghe**, ngay trên **Cách bắt đầu ghi âm**.
   - *Chờ chuyển xong*: sau mỗi câu trả lời, âm thanh tiếp theo (kết quả, audio của thẻ, các mục
     được đọc) tự chờ tới khi tai nghe trở lại chất lượng đầy đủ, rồi phát ngay lúc đó: không có
     gì phải chỉnh. Nếu tai nghe không chuyển, không có gì phải chờ, nên cứ để nguyên lựa chọn
-    này. Nó hợp khi bạn ôn xa máy tính, nơi micro của máy không nghe được bạn.
+    này. Trong lúc bạn ôn, tai nghe cũng được giữ thức bằng một âm thanh im lặng, nên audio của thẻ
+    phát ngay cả khi thẻ trước im lặng lâu; micro vẫn đóng, và
+    âm thanh im lặng này tự nghỉ sau hai phút không có thẻ mới. Nó hợp khi bạn ôn xa máy tính, nơi micro của máy không nghe được bạn.
   - *Giữ micro mở*: micro mở từ thẻ đầu tiên cho tới khi bạn rời màn hình ôn, nên tai nghe không
     chuyển qua lại giữa các câu trả lời, và mọi âm thanh nghe như cuộc gọi trong lúc đó. Hãy chọn
     khi một âm thanh ổn định quan trọng với bạn hơn chất lượng đầy đủ.
