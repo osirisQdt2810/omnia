@@ -1,11 +1,10 @@
 """A microphone as a live stream of raw PCM chunks, through Qt's audio input.
 
 :class:`~omnia.core.intelligence.speech.audio.recorder.MicRecorder` hands over a recording only once it has
-stopped, so nothing can listen to it while it runs: on Apple Silicon Anki records through its
-native macOS helper, which writes a file and reports no levels. Hands-free listening needs the
-sound AS IT ARRIVES to tell when an answer starts and ends, so this opens a second reader of
-the same microphone with Qt's ``QAudioSource`` (the input Anki itself records with on Windows,
-Linux and Intel Macs). The recording stays Anki's own: this stream is only ever measured.
+stopped, so nothing can listen to it while it runs. Hands-free listening needs the sound AS IT
+ARRIVES to tell when an answer starts and ends, so this opens a second reader of the same
+microphone with Qt's ``QAudioSource``. That stream is only ever measured; the recorder opens one
+of its own where it does not use Anki's recorder (a named microphone, and Apple Silicon).
 
 It opens the device's own format (its preferred rate and channels, 16-bit when the device
 offers that), the way Anki's own Qt recorder does, and never asks for a rate the device may not
@@ -37,6 +36,10 @@ from omnia.core.intelligence.speech.audio.pcm_format import (
     PcmFormat,
 )
 from omnia.core.system import anki_compat
+
+#: How much sound waits while the main thread is busy drawing a card. Qt keeps a quarter of a
+#: second by default, and drops what does not fit: a hole in the middle of a take.
+BUFFER_SECONDS = 2
 
 #: Qt's sample formats, by enum name, as :class:`PcmFormat` encodings.
 _ENCODINGS = {"UInt8": UINT8, "Int16": INT16, "Int32": INT32, "Float": FLOAT32}
@@ -120,6 +123,9 @@ class LiveMicInput:
         self._source = source
         try:
             pcm = pcm_format_of(source.format())
+            source.setBufferSize(
+                pcm.sample_rate * pcm.channels * pcm.bytes_per_sample * BUFFER_SECONDS
+            )
             stream = source.start()
         except Exception:
             self.stop()

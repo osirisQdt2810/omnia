@@ -450,9 +450,14 @@ def writes_a_sign(sequence: str) -> bool:
     return len(key) == 1 and not key.isdigit()
 
 
+#: The letters Anki's main window answers to in every state (``aqt.main.AnkiQt.setupKeys``).
+_WINDOW_LETTERS = frozenset({"d", "s", "a", "b", "t", "shift+t", "y"})
+
+
 def turn_off_letter_shortcuts(off: bool) -> None:
-    """While ``off``, no letter or punctuation key alone is a shortcut of Anki's main window; False
-    switches back on exactly those it switched off.
+    """While ``off``, no letter or punctuation key alone that Anki itself uses is a shortcut of its
+    main window; False switches back on exactly those it switched off. A letter only another
+    add-on gave the window stays on (ADR-172).
 
     Anki opens Add with "a", the browser with "b", syncs with "y" and buries with "-" from
     anywhere in its window, so a word typed before its box shows does all of it. The keys that
@@ -468,6 +473,7 @@ def turn_off_letter_shortcuts(off: bool) -> None:
         return
     window = anki_compat.main_window()
     grades = {key.casefold() for key in _grading_keys(window)}
+    ankis = _ankis_letters(window)
     for shortcut in _window_shortcuts(window):
         with contextlib.suppress(RuntimeError):
             key = shortcut.key().toString()
@@ -475,6 +481,7 @@ def turn_off_letter_shortcuts(off: bool) -> None:
                 shortcut.isEnabled()
                 and writes_a_sign(key)
                 and key.casefold() not in grades
+                and (ankis is None or key.casefold() in ankis)
             ):
                 shortcut.setEnabled(False)
                 _LETTERS_OFF.append(shortcut)
@@ -486,6 +493,20 @@ def _window_shortcuts(window: Any) -> list[Any]:
     own = [each for each in (children() if callable(children) else ()) if _is_key(each)]
     listed = list(getattr(window, "stateShortcuts", None) or ())
     return own + [each for each in listed if each not in own]
+
+
+def _ankis_letters(window: Any) -> Optional[frozenset[str]]:
+    """The keys Anki itself has, its window's and its reviewer's, in lower case: the reviewer's own
+    list, before add-ons add to it. None when this Anki does not say (then no key is let off).
+    """
+    listed = getattr(getattr(window, "reviewer", None), "_shortcutKeys", None)
+    if not callable(listed):
+        return None
+    try:
+        keys = [entry[0] for entry in listed()]
+    except Exception:  # an add-on's wrapper, or another Anki's way to list them
+        return None
+    return _WINDOW_LETTERS | {key.casefold() for key in keys if isinstance(key, str)}
 
 
 def _is_key(child: Any) -> bool:

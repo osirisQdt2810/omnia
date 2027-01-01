@@ -418,6 +418,27 @@ class TestTheLettersOffDuringAReview:
         anki_compat.turn_off_letter_shortcuts(False)
         assert self._off(keys) == set()
 
+    def test_a_letter_of_another_add_on_stays_on(self, keys, monkeypatch):
+        """ "j" grades, "V" and "-" are Anki's; "E" is here only an add-on's."""
+        window = anki_compat.main_window()
+        window.reviewer = types.SimpleNamespace(
+            _shortcutKeys=lambda: [("-", None), ("Shift+v", None), (16777220, None)]
+        )
+
+        anki_compat.turn_off_letter_shortcuts(True)
+
+        assert self._off(keys) == self._LETTERS - {"E"}
+
+    def test_an_anki_that_does_not_list_its_keys_keeps_none_on(self, keys):
+        def broken():
+            raise TypeError("another signature")
+
+        anki_compat.main_window().reviewer = types.SimpleNamespace(_shortcutKeys=broken)
+
+        anki_compat.turn_off_letter_shortcuts(True)
+
+        assert self._off(keys) == self._LETTERS
+
     def test_a_box_letting_go_of_its_keys_leaves_them_off(self, keys):
         anki_compat.turn_off_letter_shortcuts(True)
         anki_compat.hold_reviewer_typing_keys(True)

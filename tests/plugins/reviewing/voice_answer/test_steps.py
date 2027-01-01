@@ -18,8 +18,8 @@ from omnia.core.reviewer.ease_pipeline import GradeSource
 from omnia.core.reviewer.side import ANSWER, QUESTION
 from omnia.core.reviewer.voice_input import Expectation
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
-    MAX_SILENT_RETRIES,
+from omnia.plugins.reviewing.voice_answer.listening.input_fields import (
+    LISTEN_AGAIN_TIMES,
 )
 from omnia.plugins.reviewing.voice_answer.listening.moving_on.listener import (
     MEDIA_GRACE_MS,
@@ -159,7 +159,7 @@ class TestAskingAStep:
     def test_a_silent_listen_is_never_checked(self, asked):
         asked.ask("Saturday")
         asked.rev.fire(SETTLE_MS)
-        for _ in range(MAX_SILENT_RETRIES + 1):
+        for _ in range(LISTEN_AGAIN_TIMES + 1):
             asked.space.listener.emit(NO_SPEECH, 6000)
 
         assert asked.steps.phases == []
@@ -188,7 +188,7 @@ class TestAskingAStep:
     def test_silence_is_listened_to_again_then_it_is_no_answer(self, asked):
         asked.ask("Saturday")
         asked.rev.fire(SETTLE_MS)
-        for _ in range(MAX_SILENT_RETRIES):
+        for _ in range(LISTEN_AGAIN_TIMES):
             asked.space.listener.emit(NO_SPEECH, 6000)
             assert asked.steps.turns == []
         asked.space.listener.emit(NO_SPEECH, 6000)

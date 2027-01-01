@@ -13,7 +13,7 @@ Shortcuts holds the keys of a review: the one that submits an answer you type, a
    - the typing bar of [Voice Answer](../voice-answer/README.md) on the back of a card.
 3. **Keep stray letters quiet.** Turn on **Turn off letter shortcuts while reviewing** (off by
    default)<!-- setting: answer_key.letters_off --> when you tend to type before the box shows. In Anki, *a* opens Add, *b*
-   the browser and *-* buries the card; with this on, a letter outside a box does nothing.
+   the browser and *-* buries the card; with this on, one of Anki's letters outside a box does nothing.
 
 Example: with *Tab*, you type *resilient* and press Tab: the card turns over and shows the comparison.
 Pressing Enter in the box does nothing.
@@ -25,7 +25,8 @@ Pressing Enter in the box does nothing.
 - **Tab no longer leaves the box** while it is the key. Click elsewhere on the card to leave it.
 - **Do not pick a letter to submit with**: it would submit instead of being typed.
 - **With the letters off**, *R* (replay), *E* (edit) and *U* (undo) go too: use F5, the **Edit** button and Ctrl / ⌘ + Z.
-  Space, Enter, the digits, the keys that grade and every key with Ctrl, Alt or ⌘ still work. Outside a review all letters
+  Space, Enter, the digits, the keys that grade and every key with Ctrl, Alt or ⌘ still work. So does a letter that only
+  another add-on uses, such as *C* to flip the card back; typed outside a box, it still acts. Outside a review all letters
   are Anki's again.
 - **A card template with a typing box of its own making** (not Anki's) keeps the key it was made with.
 

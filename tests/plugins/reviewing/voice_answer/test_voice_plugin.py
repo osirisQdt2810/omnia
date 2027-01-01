@@ -1128,15 +1128,15 @@ class TestGradingPerNoteType:
 class TestGradingAnEmptyAnswer:
     def _say_nothing(self, env):
         from omnia.core.intelligence.speech.listening.turn import NO_SPEECH
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
-            MAX_SILENT_RETRIES,
+        from omnia.plugins.reviewing.voice_answer.listening.input_fields import (
+            LISTEN_AGAIN_TIMES,
         )
         from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
         env.bridge.fire_timers(SETTLE_MS)
         # Silent through every listen again (3 s apart, by default), then the empty answer.
-        for _ in range(MAX_SILENT_RETRIES):
+        for _ in range(LISTEN_AGAIN_TIMES):
             env.listener.emit(NO_SPEECH, 6000)
             env.bridge.fire_timers(3000)
         env.listener.emit(NO_SPEECH, 6000)

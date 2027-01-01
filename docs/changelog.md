@@ -16,6 +16,15 @@
 - **Fixed: AnkiVocabulary, the word family table.** A word whose sound has only plain letters (*creek*, /krik/) showed the sound where
   its meaning belongs. Update the sample to have it.
 
+- **Listen again at most.** Voice Answer listened again three times when it heard nothing. Under **When nothing is heard, listen
+  again**, each note type or card now sets its own number; 0 is no limit.
+- **Shortcuts: other add-ons keep their letters.** **Turn off letter shortcuts while reviewing** now turns off only the letters Anki
+  itself uses, so *C* of an add-on that flips the card back works again.
+- **A very small speech model: TinyASR.** With omnia-infer 1.9, *Speech to text* offers it for English, Spanish, Italian and
+  Portuguese. It is quick on any processor and meant for whole sentences; for a single word, keep a Whisper model.
+- **Fixed: Anki could stand still for 15 seconds on a Mac when the microphone gave no sound.** A headset with a loose plug was
+  enough. Anki now stays usable, and only that answer is lost.
+
 ## New in 0.9.3
 
 - **Several settings for one note type, each with a name.** Every row under **Note types / cards** has a new **List** icon: keep as

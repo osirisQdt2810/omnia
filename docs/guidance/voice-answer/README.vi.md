@@ -353,7 +353,9 @@ Answer Grading đo thêm chính tả.
      chưa bắt đầu: *Quá nhỏ*, *Đủ to nhưng chưa giống giọng nói*, hoặc *Micro không gửi âm thanh
      nào tới*.
 3. **Không nói gì thì nó nghe lại.** **Khi không nghe thấy gì, nghe lại** bắt đầu
-   lượt nghe kế ngay, tối đa 3 lần trên một thẻ. Tắt đi thì nó dừng ngay lần im lặng đầu tiên.
+   lượt nghe kế ngay. Tắt đi thì nó dừng ngay lần im lặng đầu tiên. **Số lần nghe lại tối đa** (mặc định 3,
+   *Không giới hạn* ở 0)<!-- setting: voice_answer.listen_again_times --> là số lần trên một thẻ; khi không giới hạn, micro mở cho tới
+   khi bạn trả lời, lật thẻ hoặc nhấn Esc.
 
    ![Nút 🎤 ghi "Đang nghe…" với viền đỏ nét đứt](images/08-listening.vi.png)
 4. **Đáp án ngắn nói đúng thì dừng ngay.** Khi đáp án của thẻ là một từ hoặc một cụm ngắn và

@@ -1,17 +1,18 @@
 """The microphone, through Anki's OWN recorder — no new native dependency.
 
-Anki already ships a recorder per platform (the one Shift+V uses in the reviewer) and picks
-between them the way this does (``aqt.sound.RecordDialog._start_recording``): the native macOS
-helper on Apple Silicon, Qt's audio input everywhere else. Both write a WAV file;
-:class:`MicRecorder` hands the bytes over and removes the file. The file goes to a private
+Anki ships a recorder on Qt's audio input (the one Shift+V uses in the reviewer). It writes a WAV
+file; :class:`MicRecorder` hands the bytes over and removes the file. The file goes to a private
 folder of its own, never to Anki's temp folder (``anki.utils.tmpdir``): every Anki on the
 computer shares that one and deletes it whole as it closes, so a second Anki closing would take
 the answer being said in this one.
 
-Neither can record from a chosen microphone: both open the system default. When the learner
-names one (Voice Answer's "Microphone", :class:`~.devices.Microphones`), the take is recorded
-through Qt's audio input on that device instead (:class:`_DeviceRecording`, the stream
-:class:`~.live_input.LiveMicInput` opens, kept in memory and written as WAV), on every platform.
+Two takes are recorded in memory instead (:class:`_DeviceRecording`, the stream
+:class:`~.live_input.LiveMicInput` opens, written as WAV):
+
+- **A chosen microphone** (Voice Answer's "Microphone", :class:`~.devices.Microphones`), on every
+  platform: Anki's recorder opens only the system default.
+- **Any microphone on Apple Silicon** (ADR-177). Anki's recorder there is a macOS helper that waits,
+  on the main thread, for the first sound: a USB microphone that gave none froze Anki for 15 s.
 
 Not re-exported from :mod:`omnia.core.intelligence.speech.audio` (whose modules are stdlib-only): ``aqt``/``anki``
 are imported lazily inside the methods, so this module still imports headless.
@@ -41,18 +42,14 @@ logger = get_logger("speech_input")
 
 
 class MicRecorder:
-    """Records the default microphone with Anki's OWN recorder — the one Shift+V uses.
-
-    No new native dependency: Anki already ships a recorder per platform, and picks between
-    them the same way this does (``aqt.sound.RecordDialog._start_recording``) — the native
-    macOS helper on Apple Silicon, Qt's audio input everywhere else. Both write a WAV file;
-    :meth:`stop` reads it back, deletes it, and hands over the bytes.
+    """Records a microphone with Anki's own Qt recorder, or in memory where that will not do
+    (the module's two cases), and hands over the WAV bytes.
 
     Main thread only (Qt audio objects). One recording at a time per instance.
 
     Args:
         device: The chosen microphone's name, read at each start (``""``: the system default,
-            recorded by Anki's own recorder).
+            as is one that is not connected).
         on_close: Called once a recording in progress is stopped (the microphone closes, and a
             Bluetooth headset switches back to its stereo profile).
     """
@@ -79,44 +76,42 @@ class MicRecorder:
             Exception: Whatever Anki's recorder raises when the microphone cannot be opened
                 (no device, permission denied); the caller shows it.
         """
-        import platform
-
         from aqt import sound
 
-        name = self._device()
-        if name:
-            from omnia.core.intelligence.speech.audio.devices import Microphones
+        from omnia.core.intelligence.speech.audio.devices import Microphones
 
-            if Microphones.find(name) is not None:
-                recording = _DeviceRecording(name)
-                recording.start()
-                self._recorder, self._path = recording, ""
-                return
+        name = self._device()
+        named = bool(name) and Microphones.find(name) is not None
+        if named or self._anki_waits_for_sound(sound):
+            recording = _DeviceRecording(name if named else "")
+            recording.start()
+            self._recorder, self._path = recording, ""
+            return
 
         # A fresh folder per recording (this user's alone: it holds a voice): a short take
         # writes no file at all (Anki drops the first 0.3 s), and a fixed name would hand the
         # previous take's file to this one. Two recorders (or a take stopping while the next
         # starts) can never share one either.
         path = str(Path(tempfile.mkdtemp(prefix="omnia-voice-")) / "take.wav")
-        # The same choice Anki makes; ``getattr`` because a build without the macOS helper
-        # (Windows, Linux, an older Anki) has neither name.
-        native: Any = getattr(sound, "NativeMacRecorder", None)
-        recorder: Any
-        if (
-            native is not None
-            and getattr(sound, "macos_helper", None)
-            and platform.machine() == "arm64"
-        ):
-            recorder = native(path)
-        else:
-            window = anki_compat.main_window()
-            recorder = sound.QtAudioInputRecorder(path, window, window)
+        window = anki_compat.main_window()
+        recorder: Any = sound.QtAudioInputRecorder(path, window, window)
         try:
             recorder.start(lambda: None)
         except Exception:
             shutil.rmtree(Path(path).parent, ignore_errors=True)
             raise
         self._recorder, self._path = recorder, path
+
+    @staticmethod
+    def _anki_waits_for_sound(sound: Any) -> bool:
+        """Whether Anki would record here through its macOS helper, which blocks the main thread
+        until the microphone gives sound (``aqt.sound.RecordDialog._start_recording``'s rule).
+        """
+        import platform
+
+        return bool(
+            getattr(sound, "macos_helper", None) and platform.machine() == "arm64"
+        )
 
     def stop(self, on_done: Callable[[bytes, str], None]) -> None:
         """Stop and call ``on_done(audio_bytes, error)`` once the file is written.
@@ -161,10 +156,11 @@ class MicRecorder:
 
 
 class _DeviceRecording:
-    """A take recorded through Qt's audio input on one named microphone, kept in memory.
+    """A take recorded through Qt's audio input, kept in memory.
 
     Args:
-        device: The microphone's name (connected: :class:`MicRecorder` checked).
+        device: The microphone's name (connected: :class:`MicRecorder` checked), or ``""`` for
+            the system default.
     """
 
     def __init__(self, device: str) -> None:

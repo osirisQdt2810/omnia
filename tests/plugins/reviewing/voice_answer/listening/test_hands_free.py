@@ -946,21 +946,28 @@ class TestListeningAgain:
         assert rig.bridge.answers_shown == 0
 
     def test_after_three_tries_it_stops_as_the_card_says(self):
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
-            MAX_SILENT_RETRIES,
-        )
-
         rig = _Rig(LISTENS_AGAIN)
         rig.listen()
-        for _ in range(MAX_SILENT_RETRIES):
+        for _ in range(3):
             rig.listener.emit(NO_SPEECH, 6000)
 
         rig.listener.emit(NO_SPEECH, 6000)
 
-        assert MAX_SILENT_RETRIES == 3
-        assert rig.listener.starts == 1 + MAX_SILENT_RETRIES
+        assert rig.listener.starts == 1 + 3
         assert rig.controller.result_for(rig.bridge.card).transcript == ""
         assert rig.states()[-1] == NO_ANSWER
+
+    @pytest.mark.parametrize("most, listens", [(1, 2), (5, 6), (0, 31)])
+    def test_the_card_says_how_many_times_and_0_is_no_limit(self, most, listens):
+        rig = _Rig(VoiceAnswerSettings(mode="auto", listen_again_times=most))
+        rig.listen()
+
+        for _ in range(30):
+            if rig.phase == LISTENING:
+                rig.listener.emit(NO_SPEECH, 6000)
+
+        assert rig.listener.starts == listens
+        assert (rig.phase == LISTENING) is (most == 0)
 
     def test_a_take_with_no_words_listens_again_too(self):
         rig = _Rig(LISTENS_AGAIN, stt=FakeSTT(text="  "))

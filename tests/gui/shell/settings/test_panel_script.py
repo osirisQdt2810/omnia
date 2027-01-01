@@ -362,6 +362,7 @@ class TestTheShippedPanel:
             "listen_after_seconds",
             "start_timeout_seconds",
             "listen_again",
+            "listen_again_times",
             "end_silence_seconds",
             "max_duration_seconds",
             "sensitivity",
@@ -840,6 +841,7 @@ class TestTheShippedPanel:
         "end_silence_seconds",
         "start_timeout_seconds",
         "listen_again",
+        "listen_again_times",
         "max_duration_seconds",
         "sensitivity",
     )
@@ -920,9 +922,9 @@ class TestTheShippedPanel:
             return [drawn[keys.index(key)]["viewOff"] for key in names]
 
         on_answer = len(self._ANSWER_ROWS)
-        assert set_aside(question, self._QUESTION_ROWS) == [False] * 7
+        assert set_aside(question, self._QUESTION_ROWS) == [False] * 8
         assert set_aside(question, self._ANSWER_ROWS) == [True] * on_answer
-        assert set_aside(answer, self._QUESTION_ROWS) == [True] * 7
+        assert set_aside(answer, self._QUESTION_ROWS) == [True] * 8
         assert set_aside(answer, self._ANSWER_ROWS) == [False] * on_answer
         # The Mode row keeps its label and the switch; its Manual / Auto is the question's.
         mode = keys.index("mode")
