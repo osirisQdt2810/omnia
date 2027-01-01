@@ -133,9 +133,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: it), and a server that stood still for a moment loses no node; the client is unchanged.
 #: **1.8.0** speaks Vietnamese again (``vieneu-tts-v3-turbo``, 25 voices, on a CPU), fetches Piper's
 #: Vietnamese voice, and names no file of the server in an answer; the client is unchanged.
-VERSION = "1.8.0"
+#: **1.9.0** serves TinyASR (``tinyasr-en-es-it-pt``), a small speech model for a CPU; the client is
+#: unchanged.
+VERSION = "1.9.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "bb9d42bb4e4751e2852948bc2ce8b3b6db7887e80f9eba60cd0fbfc295e1678b"
+_SHA256 = "5418c90a7eef9a37cb26fcc6450e4ac6d38ae890af409b71923e4df05d5825e7"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

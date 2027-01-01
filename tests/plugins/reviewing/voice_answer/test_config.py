@@ -125,6 +125,7 @@ class TestTheForm:
             "end_silence_seconds",
             "start_timeout_seconds",
             "listen_again",
+            "listen_again_times",
             "max_duration_seconds",
             "sensitivity",
             # The answer side: its panel, the verdict, moving on after it, then "done", the
@@ -273,6 +274,7 @@ class TestTheForm:
             "end_silence_seconds": "question",
             "start_timeout_seconds": "question",
             "listen_again": "question",
+            "listen_again_times": "question",
             "max_duration_seconds": "question",
             "sensitivity": "question",
             "answer_panel": "answer",
@@ -484,6 +486,7 @@ class TestTheForm:
             "listen_after_seconds": ("mode", "auto"),
             "start_timeout_seconds": ("mode", "auto"),
             "listen_again": ("mode", "auto"),
+            "listen_again_times": ("listen_again", ""),
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),

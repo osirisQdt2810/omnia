@@ -15,8 +15,8 @@ base controller answers it). Like a voice chat, a question is answered in turns:
 4. nothing said within the start timeout is an **empty answer**: never sent to the speech
    provider, and delivered like any other with "No answer" for a transcript. A take the
    recogniser found no words in is one too. First, the card's "When nothing is heard, listen
-   again" (``listen_again``, ADR-117) listens again at once, up to :data:`MAX_SILENT_RETRIES`
-   times on a card; then its "When still nothing is heard"
+   again" (``listen_again``, ADR-117) listens again at once, up to its "Listen again
+   at most" (``listen_again_times``, 0: no limit); then its "When still nothing is heard"
    (:class:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing.AfterTranscribing`)
    may keep the question on screen until the learner presses. A listen that reached the start
    timeout having heard loud sound it never confirmed as a start is transcribed instead
@@ -128,9 +128,6 @@ logger = get_logger("voice_answer")
 #: How many times a card is listened to again when what was said answers nothing it offers
 #: (a choice nobody named, an order with a line missing), before the learner is left to it.
 MAX_RETRIES = 2
-#: How many times a card is listened to again by itself after a listen that heard nothing,
-#: while its "When nothing is heard, listen again" is on.
-MAX_SILENT_RETRIES = 3
 
 
 class HandsFreeController(VoiceController):
@@ -187,7 +184,7 @@ class HandsFreeController(VoiceController):
         # Turns heard again on this question because they answered nothing it offers.
         self._rearm = Rearm(times=MAX_RETRIES)
         # Listens opened again by themselves on this question after hearing nothing.
-        self._silent_retries = Rearm(times=MAX_SILENT_RETRIES)
+        self._silent_retries = Rearm()
         # Whether the card's page is told that any key or click stops a wait to listen again.
         # Hears a short answer's take so far at its short pauses (shared with the back).
         self._interim = InterimPass(self._bridge.run_in_background, self._speed)
@@ -775,11 +772,11 @@ class HandsFreeController(VoiceController):
     def _listen_again(self, card: Any) -> bool:
         """Listen again at once after a listen that heard nothing; False when the card's
         setting is off or its tries are used up."""
-        if (
-            not self._card.settings(card).listen_again
-            or not self._silent_retries.again()
-        ):
+        settings = self._card.settings(card)
+        most = settings.listen_again_times
+        if not settings.listen_again or (most and self._silent_retries.count >= most):
             return False
+        self._silent_retries.again()
         self._listen()
         return True
 

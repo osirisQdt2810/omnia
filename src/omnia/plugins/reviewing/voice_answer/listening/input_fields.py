@@ -25,6 +25,9 @@ them in that order while their words live beside the listening they configure.
   every note type, as a model is (ADR-090). A value an earlier build kept per machine is moved
   into the feature's own settings once (``ConfigRepository.release_machine_keys``).
 
+* **Listen again at most**: how many listens that heard nothing open again by themselves on a
+  card (0: no limit). Per note type.
+
 New keys (ADR-010): an older build ignores them and listens as it always did.
 
 Pure: no ``aqt``/``anki`` imports (the microphones are listed lazily, when the form is drawn).
@@ -55,6 +58,11 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 
+#: How many times a card listens again by itself after hearing nothing (0: no limit).
+LISTEN_AGAIN_TIMES = 3
+
+#: ``answer_side.fields.ON_THE_QUESTION``, which cannot be imported from here (it imports this).
+_ON_THE_QUESTION = "mode=question"
 _ROBUST = f"noise_handling={ROBUST}"
 _NEURAL = f"noise_handling={NEURAL}"
 
@@ -136,12 +144,8 @@ MICROPHONE = Field(
             ),
         ),
         watch_out=Text(
-            "Anki's own recorder always uses the system default, so with another "
-            "microphone picked Omnia records through Qt instead. One that is not "
-            "connected is replaced by the system default.",
-            "Trình ghi âm của Anki luôn dùng micro mặc định, nên khi chọn micro khác "
-            "Omnia sẽ ghi âm qua Qt. Micro chưa được cắm sẽ được thay bằng micro mặc "
-            "định.",
+            "A microphone that is not connected is replaced by the system default.",
+            "Micro chưa được cắm sẽ được thay bằng micro mặc định của hệ thống.",
         ),
     ),
 )
@@ -411,6 +415,36 @@ SPEECH_THRESHOLD_FIELD = Field(
         example=Text(
             "50% to start with, 70% in a noisy room.",
             "50% để bắt đầu, 70% trong phòng ồn.",
+        ),
+    ),
+)
+LISTEN_AGAIN_TIMES_FIELD = Field(
+    LISTEN_AGAIN_TIMES,
+    per_note_type=True,
+    ge=0,
+    le=20,
+    title=Text("Listen again at most", "Số lần nghe lại tối đa"),
+    unit=Text("times", "lần"),
+    off_label=Text("No limit", "Không giới hạn"),
+    on_value=LISTEN_AGAIN_TIMES,
+    section=LISTENING,
+    requires="listen_again",
+    view=_ON_THE_QUESTION,
+    description=Help(
+        what=Text(
+            "How many times a card listens again by itself after hearing nothing; 0 is "
+            "no limit.",
+            "Một thẻ tự nghe lại bao nhiêu lần sau khi không nghe thấy gì; 0 là không "
+            "giới hạn.",
+        ),
+        why=Text(
+            "More time to recall a word, without pressing anything.",
+            "Có thêm thời gian nhớ ra từ mà không phải nhấn gì.",
+        ),
+        watch_out=Text(
+            "With no limit, the microphone stays open until you answer, turn the card "
+            "over or press Esc.",
+            "Khi không giới hạn, micro mở cho tới khi bạn trả lời, lật thẻ hoặc nhấn Esc.",
         ),
     ),
 )

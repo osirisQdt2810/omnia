@@ -7157,6 +7157,8 @@ Typed Answers offered three keys by name. And a word typed before its box shows 
   `page.press.page_press` says the key as a page hears it; Ctrl, ⌘ and Control are one there.
 - **Letters off** (`letters_off`, off by default): `turn_off_letter_shortcuts` switches off the letter and punctuation
   `QShortcut`s of the main window, its own as well as the review's, while it reviews; the grading keys stay whatever they are.
+  *2027-01-01:* only the letters Anki itself has (`Reviewer._shortcutKeys()` and the seven of `AnkiQt.setupKeys`); a letter only
+  another add-on gave the window stays on. An add-on that takes over one of Anki's letters loses it too: nothing tells them apart.
 
 ### Consequences
 - (+) An older build reads a key it does not know as Enter.
@@ -7250,3 +7252,20 @@ kind, all three would end as special cases inside the feature.
 - (+) A new translation service is one subclass and one registration.
 - (−) A service with a key of its own will still need a settings section and a card in Keys; none exists yet.
 - (−) TranslateGemma on a server that applies its chat template wants structured content, which is not sent.
+
+## ADR-177: On Apple Silicon a take is recorded through Qt, not Anki's macOS helper
+
+**Date:** 2027-01-01 · **Status:** accepted · amends ADR-045
+
+**Context.** `MicRecorder` made Anki's own choice of recorder. On Apple Silicon that is `AVAudioRecorder`, started on the main
+thread, and its start returns only once the microphone has given sound. A USB microphone that gave none for a while froze Anki for
+15 s, twice, and the take failed. The stream that measures the sound (`LiveMicInput`) opens the same microphone without waiting.
+
+**Decision.**
+- On Apple Silicon every take goes through `_DeviceRecording`, as one from a chosen microphone already did. Elsewhere Anki's Qt
+  recorder stays.
+- `LiveMicInput` asks Qt for a 2 s buffer. With Qt's own 0.25 s, a main thread busy for 1 s lost 0.76 s of a take; with 2 s, none.
+
+**Consequences.**
+- (+) A microphone that gives nothing costs one answer, not the window.
+- (−) A main thread busy for more than 2 s still loses sound, which the helper did not.

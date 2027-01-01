@@ -1,4 +1,4 @@
-"""omnia-infer's declaration: the v1.8.0 pin and the serve command the manager can fill."""
+"""omnia-infer's declaration: the v1.9.0 pin and the serve command the manager can fill."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from omnia.core.system.native_runtimes.venvs import VenvManager
 
 class TestThePin:
     def test_it_is_the_pinned_omnia_infer_with_no_extra_and_a_digest(self):
-        assert VERSION == "1.8.0"
+        assert VERSION == "1.9.0"
         # The whole URL: a moved owner or repository must fail here, not at install.
         assert PACKAGE == (
-            "omnia-infer @ https://github.com/osirisQdt2810/omnia-infer/archive/v1.8.0.zip"
-            "#sha256=bb9d42bb4e4751e2852948bc2ce8b3b6db7887e80f9eba60cd0fbfc295e1678b"
+            "omnia-infer @ https://github.com/osirisQdt2810/omnia-infer/archive/v1.9.0.zip"
+            "#sha256=5418c90a7eef9a37cb26fcc6450e4ac6d38ae890af409b71923e4df05d5825e7"
         )
 
 

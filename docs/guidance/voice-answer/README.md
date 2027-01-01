@@ -357,7 +357,9 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
      read why it has not started: *Too quiet*, *Loud enough, but not voice-like*, or *No sound
      comes from the microphone*.
 3. **Say nothing, and it listens again.** **When nothing is heard, listen again**
-   starts the next listen at once, up to 3 times on a card. Off, it stops at the first silence.
+   starts the next listen at once. Off, it stops at the first silence. **Listen again at most** (3 by default,
+   *No limit* at 0)<!-- setting: voice_answer.listen_again_times --> says how many times on a card; with no limit, the microphone
+   stays open until you answer, turn the card over or press Esc.
 
    ![The 🎤 button reads "Listening…" with a dashed red outline](images/08-listening.png)
 4. **A right short answer ends at once.** When the card's answer is a word or a short phrase

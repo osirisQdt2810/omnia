@@ -74,16 +74,22 @@ class AnswerKeySettings(PersistedModel):
             ),
             details=(
                 Text(
-                    "Off: every letter, and signs such as - = ! @ *, which bury, suspend or mark "
-                    "the card.",
-                    "Bị tắt: mọi chữ cái, và các dấu như - = ! @ *, vốn để hoãn, tạm ngưng hoặc "
-                    "đánh dấu thẻ.",
+                    "Off: every letter Anki uses, and signs such as - = ! @ *, which bury, suspend or "
+                    "mark the card.",
+                    "Bị tắt: mọi chữ cái Anki dùng, và các dấu như - = ! @ *, vốn để hoãn, tạm ngưng "
+                    "hoặc đánh dấu thẻ.",
                 ),
                 Text(
                     "Still on: Space, Enter, the digits, the keys that grade, F5 to replay the audio, "
                     "and every key with Ctrl, Alt or ⌘.",
                     "Vẫn dùng được: Space, Enter, các phím số, các phím chấm điểm, F5 để phát lại audio, "
                     "và mọi phím đi cùng Ctrl, Alt hoặc ⌘.",
+                ),
+                Text(
+                    "A letter that only another add-on uses still works, so typing it outside a box "
+                    "sets it off.",
+                    "Chữ cái chỉ add-on khác dùng vẫn hoạt động, nên gõ nó ngoài ô thì add-on đó sẽ "
+                    "chạy.",
                 ),
                 Text(
                     "Outside a review, Anki's letters work as ever.",

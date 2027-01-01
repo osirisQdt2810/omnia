@@ -41,10 +41,6 @@ class _Qt(_FakeAnkiRecorder):
     pass
 
 
-class _Native(_FakeAnkiRecorder):
-    pass
-
-
 @pytest.fixture
 def sound(monkeypatch, tmp_path):
     _FakeAnkiRecorder.instances = []
@@ -52,7 +48,6 @@ def sound(monkeypatch, tmp_path):
     import aqt.sound as fake_sound
 
     monkeypatch.setattr(fake_sound, "QtAudioInputRecorder", _Qt, raising=False)
-    monkeypatch.setattr(fake_sound, "NativeMacRecorder", _Native, raising=False)
     monkeypatch.setattr(fake_sound, "macos_helper", None, raising=False)
     monkeypatch.setattr(anki_compat, "main_window", lambda: "mw")
     return fake_sound
@@ -75,14 +70,6 @@ class TestMicRecorder:
         assert out == [(b"RIFF-recorded", "")]
         assert not recorder.recording
         assert list(tmp_path.iterdir()) == []
-
-    def test_uses_the_native_recorder_on_apple_silicon_like_anki(
-        self, sound, monkeypatch
-    ):
-        monkeypatch.setattr(sound, "macos_helper", object())
-        monkeypatch.setattr("platform.machine", lambda: "arm64")
-        MicRecorder().start()
-        assert isinstance(_FakeAnkiRecorder.instances[0], _Native)
 
     def test_a_recording_too_short_to_write_is_reported(self, sound):
         recorder = MicRecorder()
@@ -133,7 +120,7 @@ class TestMicRecorder:
         assert len(set(paths)) == 2
         assert all(Path(p).parent.name.startswith("omnia-voice-") for p in paths)
 
-    def test_a_native_recorder_error_is_passed_on(self, sound):
+    def test_a_recorders_own_error_is_passed_on(self, sound):
         recorder = MicRecorder()
         recorder.start()
         _FakeAnkiRecorder.instances[0]._error = "permission denied"
@@ -240,6 +227,42 @@ class TestAChosenMicrophone:
         recorder.stop(lambda data, error: got.append((data, error)))
 
         assert got == [(b"", "The microphone stopped (IOError).")]
+
+
+class TestAppleSilicon:
+    """Anki's macOS helper waits on the main thread for the first sound: never used (ADR-177)."""
+
+    @pytest.fixture
+    def opened(self, sound, monkeypatch):
+        from omnia.core.intelligence.speech.audio import live_input
+        from omnia.core.intelligence.speech.audio.devices import Microphones
+        from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
+
+        names: list = []
+
+        def live(device):
+            names.append(device())
+            return _LiveInput(PcmFormat(48000, 2), [b"\x01\x00" * 800])
+
+        monkeypatch.setattr(sound, "macos_helper", object())
+        monkeypatch.setattr("platform.machine", lambda: "arm64")
+        monkeypatch.setattr(
+            Microphones, "find", staticmethod(lambda name: name == "USB" or None)
+        )
+        monkeypatch.setattr(live_input, "LiveMicInput", live)
+        return names
+
+    @pytest.mark.parametrize(
+        "chosen, opens", [("", ""), ("Unplugged", ""), ("USB", "USB")]
+    )
+    def test_every_take_is_recorded_through_qt(self, opened, chosen, opens):
+        recorder = MicRecorder(device=lambda: chosen)
+        recorder.start()
+        got: list = []
+        recorder.stop(lambda data, error: got.append((data[:4], error)))
+
+        assert opened == [opens]
+        assert got == [(b"RIFF", "")] and _FakeAnkiRecorder.instances == []
 
 
 class TestTheWav:

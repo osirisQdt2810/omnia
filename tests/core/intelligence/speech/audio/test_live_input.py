@@ -110,7 +110,11 @@ class _Source:
     def format(self) -> _Format:
         return self.wanted
 
+    def setBufferSize(self, size: int) -> None:
+        self.buffer_size = size
+
     def start(self) -> _Stream:
+        self.buffer_at_start = getattr(self, "buffer_size", 0)
         return self.stream
 
     def error(self):
@@ -173,6 +177,12 @@ class TestStart:
     def test_a_float_device_streams_float(self, qt):
         qt.device.int16 = False
         assert LiveMicInput().start(lambda _chunk: None).encoding == FLOAT32
+
+    def test_two_seconds_wait_while_the_main_thread_is_busy(self, qt):
+        """Qt's own quarter of a second drops sound while a card is drawn (ADR-177)."""
+        LiveMicInput().start(lambda _chunk: None)
+
+        assert qt.sources[-1].buffer_at_start == 48000 * 2 * 2 * 2
 
     def test_a_stop_with_an_error_is_said(self, qt):
         stopped: list[str] = []

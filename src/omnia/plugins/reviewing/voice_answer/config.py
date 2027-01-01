@@ -184,9 +184,8 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    # What is listened to (``listening.input_fields``): this computer's microphone and what is
-    # done when it is a Bluetooth headset that is the speakers too (stored per machine), and the
-    # noise handling (per note type). New keys (ADR-010): an older build ignores them.
+    # What is listened to (``listening.input_fields``): this computer's microphone and headset
+    # (per machine), and the noise handling (per note type). New keys (ADR-010).
     microphone: str = input_fields.MICROPHONE
     bluetooth_headset: str = input_fields.BLUETOOTH_HEADSET
     noise_handling: str = input_fields.NOISE_HANDLING
@@ -372,10 +371,10 @@ class VoiceAnswerSettings(PersistedModel):
         view=_ON_THE_QUESTION,
         description=Help(
             what=Text(
-                "When a listen ends with nothing heard, it listens again at once, up to 3 "
-                "times on a card.",
-                "Khi một lượt nghe kết thúc mà không nghe thấy gì, nó nghe lại ngay, tối đa 3 "
-                "lần trên một thẻ.",
+                "When a listen ends with nothing heard, it listens again at once, as many "
+                "times as Listen again at most says.",
+                "Khi một lượt nghe kết thúc mà không nghe thấy gì, nó nghe lại ngay, tối đa "
+                "bằng Số lần nghe lại tối đa.",
             ),
             why=Text(
                 "A moment's silence does not cost you the card.",
@@ -391,6 +390,7 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
+    listen_again_times: int = input_fields.LISTEN_AGAIN_TIMES_FIELD
     # At most 30 s of waiting and 90 s of answer: a take stays within the two minutes a manual
     # recording is capped at (and so under the cloud transcription APIs' 25 MB upload limit).
     # Its clock backstop, for a stream that stalls, adds a 2 s grace (122 s at the most).
